@@ -1,0 +1,12 @@
+{
+  "chainId": 44005,
+  "network": "QDay Aevum Testnet",
+  "rpc": "https://rpc-test.qday.info",
+  "explorer": "https://explorer-test.qday.info",
+  "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "TillRegistry": "0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993",
+  "Till": "0xFa2480926aB9532fFa22978def76a075065fEb7B",
+  "AgentVaultFactory": "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0",
+  "deployer": "0xC31eb75D40fcFFe80467486BEba8b2F6210A2c9d",
+  "deployedAt": "2026-11-17"
+}
