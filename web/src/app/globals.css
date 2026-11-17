@@ -325,3 +325,13 @@ table.sales tr.refunded td { color: var(--warn); }
   .topbar .shell { flex-wrap: wrap; gap: 8px; }
   .nav { order: 3; width: 100%; overflow-x: auto; }
 }
+
+/* AI agents */
+.row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.chip-check { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); cursor: pointer; font-size: 14px; }
+.chip-check input { accent-color: var(--accent, #2f6bff); }
+.agent-steps { display: flex; flex-direction: column; gap: 12px; }
+.agent-step { display: flex; gap: 12px; align-items: flex-start; }
+.agent-step p { margin: 2px 0 0; color: var(--text-muted); font-size: 14px; }
+.task-box { width: 100%; min-height: 120px; resize: vertical; font: inherit; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }

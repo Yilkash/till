@@ -1,10 +1,305 @@
+"use client";
+
+import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS } from "@aevum-kit/aevum";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { isAddress, parseUnits, type Address } from "viem";
+import { useAccount, useConfig, useReadContract, useReadContracts } from "wagmi";
+import { waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { explain } from "@/lib/errors";
+import { money, orderLabel, short } from "@/lib/money";
+import { useNetwork } from "@/lib/network";
+import { useShops } from "@/lib/shops";
+
+const DAY = 86_400;
+
+type Policy = { active: boolean; anyShop: boolean; validUntil: bigint; periodSeconds: bigint; maxPerPayment: bigint; budgetPerPeriod: bigint; approvalAbove: bigint };
+type Req = { agent: Address; createdAt: bigint; status: number; shopId: bigint; orderId: `0x${string}`; amount: bigint };
+
 export default function AgentsPage() {
+  const { net } = useNetwork();
+  const config = useConfig();
+  const { address, isConnected, chainId } = useAccount();
+  const onChain = isConnected && chainId === net.chain.id;
+  const { shops } = useShops();
+
+  const vaults = useReadContract({
+    address: net.vaultFactory,
+    abi: agentVaultFactoryAbi,
+    functionName: "vaultsOf",
+    args: address ? [address] : undefined,
+    chainId: net.chain.id,
+    query: { enabled: Boolean(net.vaultFactory && address) },
+  });
+  const list = vaults.data as readonly Address[] | undefined;
+  const vault = list && list.length ? list[list.length - 1] : undefined;
+
+  const demoAgent = useQuery({
+    queryKey: ["demo-agent"],
+    queryFn: async () => ((await (await fetch("/api/agent")).json()) as { address: Address | null }).address,
+  });
+  const [agentInput, setAgentInput] = useState("");
+  useEffect(() => {
+    if (demoAgent.data && !agentInput) setAgentInput(demoAgent.data);
+  }, [demoAgent.data, agentInput]);
+  const agent = isAddress(agentInput) ? (agentInput as Address) : undefined;
+
+  const state = useReadContracts({
+    contracts: vault
+      ? [
+          { address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [vault], chainId: net.chain.id },
+          { address: vault, abi: agentVaultAbi, functionName: "frozen", chainId: net.chain.id },
+          { address: vault, abi: agentVaultAbi, functionName: "requestCount", chainId: net.chain.id },
+          ...(agent
+            ? [
+                { address: vault, abi: agentVaultAbi, functionName: "policyOf", args: [agent], chainId: net.chain.id },
+                { address: vault, abi: agentVaultAbi, functionName: "remainingBudget", args: [agent], chainId: net.chain.id },
+              ]
+            : []),
+        ]
+      : ([] as unknown[]),
+    query: { enabled: Boolean(vault), refetchInterval: 5000 },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } as any);
+  const balance = state.data?.[0]?.result as bigint | undefined;
+  const frozen = state.data?.[1]?.result as boolean | undefined;
+  const requestCount = Number((state.data?.[2]?.result as bigint | undefined) ?? 0n);
+  const policy = state.data?.[3]?.result as Policy | undefined;
+  const remaining = state.data?.[4]?.result as bigint | undefined;
+
+  const requests = useReadContracts({
+    contracts: vault
+      ? Array.from({ length: requestCount }, (_, i) => ({ address: vault, abi: agentVaultAbi, functionName: "request" as const, args: [BigInt(i)] as const, chainId: net.chain.id }))
+      : [],
+    query: { enabled: Boolean(vault) && requestCount > 0, refetchInterval: 5000 },
+  });
+  const pending = (requests.data ?? []).map((r, i) => ({ id: BigInt(i), r: r.result as Req | undefined })).filter((x) => x.r?.status === 1);
+
+  const [budget, setBudget] = useState("10");
+  const [cap, setCap] = useState("5");
+  const [approveAbove, setApproveAbove] = useState("3");
+  const [days, setDays] = useState("30");
+  const [allowed, setAllowed] = useState<Record<string, boolean>>({});
+  const [fund, setFund] = useState("2");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send(label: string, write: () => Promise<`0x${string}`>) {
+    setBusy(label);
+    setError(null);
+    try {
+      const hash = await write();
+      await waitForTransactionReceipt(config, { hash, chainId: net.chain.id });
+      void vaults.refetch();
+      void state.refetch();
+      void requests.refetch();
+    } catch (e) {
+      setError(explain(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const w = (args: any) => writeContract(config, { ...args, chainId: net.chain.id, type: "legacy" });
+
+  function saveRules() {
+    if (!vault || !agent) return;
+    const shopIds = Object.entries(allowed)
+      .filter(([, on]) => on)
+      .map(([id]) => BigInt(id));
+    const p = {
+      active: true,
+      anyShop: shopIds.length === 0,
+      validUntil: BigInt(Math.floor(Date.now() / 1000) + Number(days || "30") * DAY),
+      periodSeconds: BigInt(7 * DAY),
+      maxPerPayment: parseUnits(cap || "0", 6),
+      budgetPerPeriod: parseUnits(budget || "0", 6),
+      approvalAbove: parseUnits(approveAbove || "0", 6),
+    };
+    void send("rules", () => w({ address: vault, abi: agentVaultAbi, functionName: "setAgent", args: [agent, p, shopIds] }));
+  }
+
+  if (!isConnected) {
+    return (
+      <main className="shell">
+        <div className="card stack" style={{ maxWidth: 560, margin: "48px auto" }}>
+          <h1>AI agents</h1>
+          <p className="lede">Give an AI agent money to buy with, inside rules it can&apos;t break. Connect your wallet to start.</p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="shell">
-      <div className="card stack" style={{ maxWidth: 560, margin: "48px auto" }}>
-        <h1>AI agents</h1>
-        <p className="lede">Agent vaults are live on Aevum. The screen to create one and set its budget is coming next.</p>
+      <div className="page-head">
+        <div>
+          <p className="eyebrow">AI agents</p>
+          <h1>Let an agent buy for you, safely</h1>
+          <p className="lede">
+            Your agent gets a limited key, not your wallet. The vault enforces its budget, its allowed shops and its expiry on-chain, and asks you before any big payment.
+          </p>
+        </div>
+        {vault && (
+          <Link className="btn ghost" href="/agents/console">
+            Open agent console →
+          </Link>
+        )}
       </div>
+
+      {!vault ? (
+        <section className="card stack" style={{ maxWidth: 560, marginTop: 24 }}>
+          <h2>1. Create your agent vault</h2>
+          <p>Your vault holds the money your agents may spend. Only you can add or take money out, change the rules, or freeze it.</p>
+          <button
+            type="button"
+            className="btn big block"
+            disabled={!onChain || Boolean(busy) || !net.vaultFactory}
+            onClick={() => void send("create", () => w({ address: net.vaultFactory, abi: agentVaultFactoryAbi, functionName: "createVault", args: [] }))}
+          >
+            {busy === "create" ? "Creating…" : "Create vault"}
+          </button>
+        </section>
+      ) : (
+        <div className="row" style={{ marginTop: 24 }}>
+          <section className="card stack" style={{ flex: "1 1 340px" }} aria-label="Vault">
+            <div className="row-between">
+              <h2>Vault</h2>
+              <span className={`status-pill ${frozen ? "warn" : "good"}`}>{frozen ? "Frozen" : "Active"}</span>
+            </div>
+            <div style={{ fontSize: 40, fontWeight: 700 }}>${balance !== undefined ? money(balance) : "…"}</div>
+            <p className="fine">
+              {net.hasExplorer ? (
+                <a href={addressUrl(vault)} target="_blank" rel="noreferrer">
+                  {short(vault)}
+                </a>
+              ) : (
+                short(vault)
+              )}{" "}
+              · money your agents may spend
+            </p>
+            <div className="row" style={{ gap: 8 }}>
+              <input className="inline-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+              <button
+                type="button"
+                className="btn small"
+                disabled={Boolean(busy) || !fund}
+                onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
+              >
+                {busy === "fund" ? "Adding…" : "Add money"}
+              </button>
+              <button
+                type="button"
+                className="btn small ghost"
+                disabled={Boolean(busy) || !fund || !address}
+                onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
+              >
+                {busy === "withdraw" ? "Taking out…" : "Take out"}
+              </button>
+            </div>
+            <button
+              type="button"
+              className={`btn block ${frozen ? "" : "warn"}`}
+              disabled={Boolean(busy)}
+              onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
+            >
+              {busy === "freeze" ? "Saving…" : frozen ? "Unfreeze vault" : "Freeze vault: stop every agent now"}
+            </button>
+
+            <h2 style={{ marginTop: 8 }}>Waiting for your approval</h2>
+            {pending.length === 0 ? (
+              <p className="fine">Nothing waiting. Payments above your approval limit appear here.</p>
+            ) : (
+              pending.map(({ id, r }) => (
+                <div key={id.toString()} className="shop-row">
+                  <div className="row-between">
+                    <span>
+                      <strong>${money(r!.amount)}</strong> to {shops.find((s) => s.id === r!.shopId)?.name ?? `shop #${r!.shopId}`} · {orderLabel(r!.orderId)}
+                    </span>
+                    <span style={{ display: "flex", gap: 8 }}>
+                      <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => void send(`ok-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "approve", args: [id] }))}>
+                        {busy === `ok-${id}` ? "Paying…" : "Approve"}
+                      </button>
+                      <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => void send(`no-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "reject", args: [id] }))}>
+                        Reject
+                      </button>
+                    </span>
+                  </div>
+                  <p className="fine">Requested by agent {short(r!.agent)}</p>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="card stack" style={{ flex: "1.3 1 420px" }} aria-label="Agent rules">
+            <h2>Agent rules</h2>
+            <label className="field">
+              <span>Agent address{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? " (Till's demo purchasing agent)" : ""}</span>
+              <input value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
+            </label>
+            {policy?.active ? (
+              <div className="notice good" role="status">
+                <strong>
+                  Key active · ${remaining !== undefined ? money(remaining) : "…"} of ${money(policy.budgetPerPeriod)} left this week
+                </strong>
+                <span>
+                  Up to ${money(policy.maxPerPayment)} a payment · you approve anything over ${money(policy.approvalAbove)} · {policy.anyShop ? "any shop" : "listed shops only"} · works until{" "}
+                  {new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US")}
+                </span>
+              </div>
+            ) : (
+              agent && <p className="fine">This agent has no key yet. Set its rules and give it one.</p>
+            )}
+            <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
+              <label className="field">
+                <span>Weekly budget ($)</span>
+                <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Max per payment ($)</span>
+                <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Ask me above ($)</span>
+                <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
+              </label>
+              <label className="field">
+                <span>Key works for (days)</span>
+                <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+              </label>
+            </div>
+            <div className="field">
+              <span>Shops it may pay (tick none to allow any registered shop)</span>
+              <div className="row" style={{ gap: 8 }}>
+                {shops.map((s) => (
+                  <label key={s.id.toString()} className="chip-check">
+                    <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
+                    {s.name} <span className="fine">#{s.id.toString()}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn big" style={{ flex: 1 }} disabled={!agent || Boolean(busy)} onClick={saveRules}>
+                {busy === "rules" ? "Saving…" : policy?.active ? "Update rules" : "Give agent a key"}
+              </button>
+              {policy?.active && agent && (
+                <button type="button" className="btn big ghost" disabled={Boolean(busy)} onClick={() => void send("revoke", () => w({ address: vault, abi: agentVaultAbi, functionName: "revokeAgent", args: [agent] }))}>
+                  {busy === "revoke" ? "Revoking…" : "Revoke key"}
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      {error && (
+        <div className="notice bad" role="alert" style={{ marginTop: 16 }}>
+          <strong>That didn&apos;t work</strong>
+          <span>{error}</span>
+        </div>
+      )}
     </main>
   );
 }

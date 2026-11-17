@@ -154,7 +154,7 @@ export default function TillPage() {
           <h1>{selected?.name ?? "…"}</h1>
         </div>
         {mine.length > 1 && (
-          <select className="inline-input" value={selected?.id.toString()} onChange={(e) => select(e.target.value)} aria-label="Shop">
+          <select className="inline-input" style={{ flex: "0 1 260px" }} value={selected?.id.toString()} onChange={(e) => select(e.target.value)} aria-label="Shop">
             {mine.map((s) => (
               <option key={s.id.toString()} value={s.id.toString()}>
                 {s.name}
