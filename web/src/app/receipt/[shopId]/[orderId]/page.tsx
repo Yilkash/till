@@ -1,0 +1,133 @@
+"use client";
+
+import { addressUrl, erc20Abi, tillAbi, tillRegistryAbi, TUSD8_ADDRESS, txUrl } from "@aevum-kit/aevum";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { parseUnits, type Hash, type Hex } from "viem";
+import { useAccount, useConfig, usePublicClient, useReadContract } from "wagmi";
+import { readContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { explain } from "@/lib/errors";
+import { money, orderLabel, short } from "@/lib/money";
+import { useNetwork } from "@/lib/network";
+
+const ZERO = "0x0000000000000000000000000000000000000000";
+
+export default function ReceiptPage() {
+  const params = useParams<{ shopId: string; orderId: string }>();
+  const shopId = /^\d+$/.test(params.shopId) ? BigInt(params.shopId) : 0n;
+  const orderId = params.orderId as Hex;
+  const { net } = useNetwork();
+  const config = useConfig();
+  const client = usePublicClient({ chainId: net.chain.id });
+  const { address, isConnected, chainId } = useAccount();
+  const onChain = isConnected && chainId === net.chain.id;
+
+  const payment = useReadContract({ address: net.till, abi: tillAbi, functionName: "paymentOf", args: [shopId, orderId], chainId: net.chain.id, query: { enabled: Boolean(net.till) } });
+  const shop = useReadContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shop", args: [shopId], chainId: net.chain.id, query: { enabled: Boolean(net.registry) } });
+  const canRefund = useReadContract({
+    address: net.registry,
+    abi: tillRegistryAbi,
+    functionName: "canOperate",
+    args: [shopId, address ?? ZERO],
+    chainId: net.chain.id,
+    query: { enabled: Boolean(net.registry && address) },
+  });
+
+  const [tx, setTx] = useState<Hash | null>(null);
+  const [byAgent, setByAgent] = useState(false);
+  const [refundAmount, setRefundAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const p = payment.data;
+  const paid = p && p.payer !== ZERO;
+  const refundable = paid ? p.amount - p.refunded : 0n;
+
+  useEffect(() => {
+    if (!client || !net.till || !paid) return;
+    void (async () => {
+      try {
+        const latest = await client.getBlockNumber();
+        const logs = await client.getContractEvents({ address: net.till!, abi: tillAbi, eventName: "Paid", args: { shopId, orderId }, fromBlock: latest > 990n ? latest - 990n : 0n, toBlock: latest });
+        if (logs[0]) setTx(logs[0].transactionHash);
+        const code = await client.getCode({ address: p.payer });
+        setByAgent(Boolean(code && code !== "0x"));
+      } catch {
+        // Older receipts just don't show the transaction link.
+      }
+    })();
+  }, [client, net.till, paid, p?.payer, shopId, orderId]);
+
+  async function refund() {
+    if (!address || !net.till || !shop.data || !paid) return;
+    setError(null);
+    setDone(null);
+    setBusy(true);
+    try {
+      const value = parseUnits(refundAmount || "0", 6);
+      if (value <= 0n || value > refundable) throw new Error(`Refund between 0.01 and ${money(refundable)}.`);
+      if (shop.data.payout.toLowerCase() !== address.toLowerCase()) {
+        throw new Error("Refunds come from the shop's payout wallet. Connect that wallet to refund.");
+      }
+      const allowance = await readContract(config, { address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [address, net.till], chainId: net.chain.id });
+      if (allowance < value) {
+        const h = await writeContract(config, { address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "approve", args: [net.till, value], chainId: net.chain.id, type: "legacy" });
+        await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
+      }
+      const h = await writeContract(config, { address: net.till, abi: tillAbi, functionName: "refund", args: [shopId, orderId, value], chainId: net.chain.id, type: "legacy" });
+      await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
+      setDone(`Refunded $${money(value)} to the customer.`);
+      setRefundAmount("");
+      void payment.refetch();
+    } catch (e) {
+      setError(explain(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (payment.isLoading) return <main className="shell"><p className="empty">Loading receipt…</p></main>;
+  if (!paid) {
+    return (
+      <main className="shell">
+        <div className="card stack" style={{ maxWidth: 480, margin: "48px auto" }}>
+          <h1>No payment yet</h1>
+          <p className="lede">This order hasn&apos;t been paid.</p>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="shell">
+      <div className="card stack pay-card receipt">
+        <p className="eyebrow">Receipt</p>
+        <h1>{shop.data?.name ?? "…"}</h1>
+        <div className="till-amount">${money(p.amount)}</div>
+        <div className="lines">
+          <div className="line"><span>Order</span><span className="mono">{orderLabel(orderId)}</span></div>
+          <div className="line"><span>Paid</span><span>{new Date(Number(p.paidAt) * 1000).toLocaleString("en-US")}</span></div>
+          <div className="line"><span>Paid by</span><span>{byAgent ? "AI agent vault" : "Customer"} · {net.hasExplorer ? <a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a> : short(p.payer)}</span></div>
+          {p.refunded > 0n && <div className="line"><span>Refunded</span><span className="num">−${money(p.refunded)}</span></div>}
+          {tx && net.hasExplorer && <div className="line"><span>Proof</span><a href={txUrl(tx)} target="_blank" rel="noreferrer">View on the explorer</a></div>}
+        </div>
+        <p className="fine">This receipt is read straight from the Till contract on {net.chain.name}. Nobody can edit it.</p>
+
+        {onChain && canRefund.data && refundable > 0n && (
+          <div className="stack refund-box">
+            <h2>Refund</h2>
+            <div className="row" style={{ gap: 8 }}>
+              <input className="inline-input" inputMode="decimal" placeholder={`Up to ${money(refundable)}`} value={refundAmount} onChange={(e) => setRefundAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+              <button type="button" className="btn small ghost" onClick={() => setRefundAmount((Number(refundable) / 1e6).toFixed(2))}>All</button>
+              <button type="button" className="btn small" disabled={busy || !refundAmount} onClick={refund}>{busy ? "Refunding…" : "Refund"}</button>
+            </div>
+            <p className="fine">The money goes back only to the wallet that paid, never more than was paid.</p>
+          </div>
+        )}
+        {done && <div className="notice good" role="status"><strong>{done}</strong></div>}
+        {error && <div className="notice bad" role="alert"><strong>Refund didn&apos;t go through</strong><span>{error}</span></div>}
+      </div>
+    </main>
+  );
+}

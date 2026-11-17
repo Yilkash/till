@@ -8,5 +8,6 @@
   "Till": "0xFa2480926aB9532fFa22978def76a075065fEb7B",
   "AgentVaultFactory": "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0",
   "deployer": "0xC31eb75D40fcFFe80467486BEba8b2F6210A2c9d",
-  "deployedAt": "2026-11-17"
+  "deployedAt": "2026-11-17",
+  "deployBlock": 3407380
 }

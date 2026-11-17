@@ -9,10 +9,10 @@ import { GitHubIcon } from "./Icons";
 import { useNetwork } from "@/lib/network";
 
 const links = [
-  { href: "/", label: "Setup" },
-  { href: "/checkout", label: "Checkout" },
-  { href: "/activity", label: "Activity" },
-  { href: "/docs", label: "Docs" },
+  { href: "/till", label: "Till" },
+  { href: "/dashboard", label: "Sales" },
+  { href: "/agents", label: "AI agents" },
+  { href: "/shops", label: "Shops" },
 ];
 
 export function Header() {
@@ -20,6 +20,26 @@ export function Header() {
   const { isConnected, chainId } = useAccount();
   const { net, select, switchingTo, switchError } = useNetwork();
   const wrongNetwork = isConnected && chainId !== net.chain.id && !switchingTo;
+  // A customer paying at a shop sees only the brand: no shop menu, no network picker.
+  const customer = pathname.startsWith("/pay/") || pathname.startsWith("/receipt/");
+  if (customer) {
+    return (
+      <header className="topbar">
+        <div className="shell">
+          <span className="brand">
+            <span className="brand-mark" aria-hidden="true" />
+            <span className="brand-name">Till</span>
+          </span>
+          {/* Shop staff open receipts to refund, so they can connect here. */}
+          {pathname.startsWith("/receipt/") && (
+            <div className="topbar-end">
+              <ConnectButton chainStatus="none" showBalance={false} accountStatus="avatar" />
+            </div>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   return (
     <>
@@ -27,7 +47,7 @@ export function Header() {
         <div className="shell">
           <Link href="/" className="brand">
             <span className="brand-mark" aria-hidden="true" />
-            <span className="brand-name">Aevum Starter Kit</span>
+            <span className="brand-name">Till</span>
           </Link>
           <nav className="nav" aria-label="Main">
             {links.map((l) => {
