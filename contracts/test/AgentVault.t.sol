@@ -7,6 +7,7 @@ import {Till} from "../src/Till.sol";
 import {TillRegistry} from "../src/TillRegistry.sol";
 import {AgentVault} from "../src/AgentVault.sol";
 import {MockUSD8} from "../src/mocks/MockUSD8.sol";
+import {AgentVaultFactory} from "../src/AgentVaultFactory.sol";
 
 contract AgentVaultTest is Test {
     MockUSD8 token;
@@ -252,5 +253,94 @@ contract AgentVaultTest is Test {
         vm.prank(owner);
         vm.expectRevert(AgentVault.BadPolicy.selector);
         vault.setAgent(agent, p, new uint256[](0));
+    }
+
+    // ---------- shop list really is replaced ----------
+
+    function test_setAgent_replacesShopList() public {
+        uint256[] memory onlyScam = new uint256[](1);
+        onlyScam[0] = scamShop;
+        vm.prank(owner);
+        vault.setAgent(agent, _policy(), onlyScam);
+        assertFalse(vault.allowedShop(agent, supplier), "old shop removed");
+        assertTrue(vault.allowedShop(agent, scamShop));
+        assertEq(vault.shopsOf(agent).length, 1);
+
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes memory sig = _sign(supplier, keccak256("after-change"), 10e6, deadline);
+        vm.prank(relayer);
+        vm.expectRevert(abi.encodeWithSelector(AgentVault.ShopNotAllowed.selector, agent, supplier));
+        vault.payByAgent(agent, supplier, keccak256("after-change"), 10e6, deadline, sig);
+    }
+
+    function test_removeShop_updatesList() public {
+        vm.prank(owner);
+        vault.removeShop(agent, supplier);
+        assertFalse(vault.allowedShop(agent, supplier));
+        assertEq(vault.shopsOf(agent).length, 0);
+    }
+
+    function test_tooManyShopsRejected() public {
+        uint256[] memory many = new uint256[](51);
+        vm.prank(owner);
+        vm.expectRevert(AgentVault.TooManyShops.selector);
+        vault.setAgent(agent, _policy(), many);
+    }
+
+    // ---------- one-transaction setup ----------
+
+    function _permit(uint256 key, address spender, uint256 value, uint256 deadline) internal view returns (uint8, bytes32, bytes32) {
+        address holder = vm.addr(key);
+        bytes32 structHash = keccak256(abi.encode(token.PERMIT_TYPEHASH(), holder, spender, value, token.nonces(holder), deadline));
+        return vm.sign(key, keccak256(abi.encodePacked("\x19\x01", token.DOMAIN_SEPARATOR(), structHash)));
+    }
+
+    function test_factory_setupInOneTransaction() public {
+        (address alice, uint256 aliceKey) = makeAddrAndKey("alice");
+        token.mint(alice, 20e6);
+        AgentVaultFactory factory = new AgentVaultFactory(IERC20(address(token)), till);
+        uint256[] memory shops = new uint256[](1);
+        shops[0] = supplier;
+        uint256 deadline = block.timestamp + 1 hours;
+        (uint8 v, bytes32 r, bytes32 s) = _permit(aliceKey, address(factory), 15e6, deadline);
+
+        vm.prank(alice);
+        AgentVault v2 = factory.createVaultWithAgent(agent, _policy(), shops, 15e6, deadline, v, r, s);
+
+        assertEq(v2.owner(), alice, "alice owns it");
+        assertEq(token.balanceOf(address(v2)), 15e6, "funded");
+        assertEq(token.balanceOf(alice), 5e6);
+        assertTrue(v2.policyOf(agent).active, "agent has a key");
+        assertTrue(v2.allowedShop(agent, supplier));
+        assertEq(factory.vaultsOf(alice)[0], address(v2));
+        assertEq(token.allowance(alice, address(factory)), 0, "no leftover allowance");
+
+        // The factory keeps no power over the vault.
+        vm.prank(address(factory));
+        vm.expectRevert(AgentVault.NotOwner.selector);
+        v2.setFrozen(true);
+    }
+
+    function test_factory_cantSpendSomeoneElsesPermit() public {
+        (address alice, uint256 aliceKey) = makeAddrAndKey("alice");
+        token.mint(alice, 20e6);
+        AgentVaultFactory factory = new AgentVaultFactory(IERC20(address(token)), till);
+        uint256 deadline = block.timestamp + 1 hours;
+        (uint8 v, bytes32 r, bytes32 s) = _permit(aliceKey, address(factory), 15e6, deadline);
+        // Mallory copies Alice's permit: the money would be pulled from Mallory, not Alice.
+        address mallory = makeAddr("mallory");
+        vm.prank(mallory);
+        vm.expectRevert();
+        factory.createVaultWithAgent(agent, _policy(), new uint256[](0), 15e6, deadline, v, r, s);
+        assertEq(token.balanceOf(alice), 20e6, "alice keeps her money");
+    }
+
+    function test_factory_withoutMoney() public {
+        AgentVaultFactory factory = new AgentVaultFactory(IERC20(address(token)), till);
+        address bob = makeAddr("bob");
+        vm.prank(bob);
+        AgentVault v3 = factory.createVaultWithAgent(agent, _policy(), new uint256[](0), 0, 0, 0, bytes32(0), bytes32(0));
+        assertEq(v3.owner(), bob);
+        assertTrue(v3.policyOf(agent).anyShop == false && v3.policyOf(agent).active);
     }
 }

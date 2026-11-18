@@ -16,7 +16,11 @@ contract MockUSD8 is ERC20, EIP712 {
         "ReceiveWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
     );
 
+    bytes32 public constant PERMIT_TYPEHASH =
+        keccak256("Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)");
+
     mapping(address authorizer => mapping(bytes32 nonce => bool used)) public authorizationState;
+    mapping(address owner => uint256) public nonces;
 
     event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce);
 
@@ -39,6 +43,14 @@ contract MockUSD8 is ERC20, EIP712 {
     // solhint-disable-next-line func-name-mixedcase
     function DOMAIN_SEPARATOR() external view returns (bytes32) {
         return _domainSeparatorV4();
+    }
+
+    /// @notice EIP-2612 permit, like the real tUSD8.
+    function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
+        if (block.timestamp > deadline) revert AuthorizationExpired();
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(PERMIT_TYPEHASH, owner, spender, value, nonces[owner]++, deadline)));
+        if (ECDSA.recover(digest, v, r, s) != owner) revert InvalidSignature();
+        _approve(owner, spender, value);
     }
 
     function transferWithAuthorization(

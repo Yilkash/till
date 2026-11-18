@@ -56,6 +56,10 @@ contract AgentVault is EIP712 {
     mapping(address agent => Policy) private _policies;
     mapping(address agent => mapping(uint256 shopId => bool)) public allowedShop;
     mapping(address agent => Spend) private _spend;
+    mapping(address agent => uint256[] shops) private _shopList;
+
+    /// @notice An agent can be limited to at most this many shops (keeps rule changes cheap).
+    uint256 public constant MAX_SHOPS = 50;
     mapping(bytes32 intentHash => bool) public intentUsed;
     Request[] private _requests;
 
@@ -81,6 +85,7 @@ contract AgentVault is EIP712 {
     error NotPending(uint256 requestId);
     error ZeroAddress();
     error BadPolicy();
+    error TooManyShops();
 
     modifier onlyOwner() {
         if (msg.sender != owner) revert NotOwner();
@@ -101,15 +106,32 @@ contract AgentVault is EIP712 {
         if (agent == address(0)) revert ZeroAddress();
         if (policy.periodSeconds == 0 || policy.maxPerPayment == 0 || policy.budgetPerPeriod == 0) revert BadPolicy();
         if (policy.maxPerPayment > policy.budgetPerPeriod) revert BadPolicy();
+        if (shops.length > MAX_SHOPS) revert TooManyShops();
         _policies[agent] = policy;
+        uint256[] storage old = _shopList[agent];
+        for (uint256 i; i < old.length; ++i) {
+            allowedShop[agent][old[i]] = false;
+        }
+        delete _shopList[agent];
         for (uint256 i; i < shops.length; ++i) {
-            allowedShop[agent][shops[i]] = true;
+            if (!allowedShop[agent][shops[i]]) {
+                allowedShop[agent][shops[i]] = true;
+                _shopList[agent].push(shops[i]);
+            }
         }
         emit AgentSet(agent, policy, shops);
     }
 
     function removeShop(address agent, uint256 shopId) external onlyOwner {
         allowedShop[agent][shopId] = false;
+        uint256[] storage list = _shopList[agent];
+        for (uint256 i; i < list.length; ++i) {
+            if (list[i] == shopId) {
+                list[i] = list[list.length - 1];
+                list.pop();
+                break;
+            }
+        }
     }
 
     /// @notice Kill one agent's key at once.
@@ -199,6 +221,11 @@ contract AgentVault is EIP712 {
     }
 
     /// @notice What `agent` may still spend in the current period.
+    /// @notice The shops `agent` may pay (empty with `anyShop` means any registered shop).
+    function shopsOf(address agent) external view returns (uint256[] memory) {
+        return _shopList[agent];
+    }
+
     function remainingBudget(address agent) public view returns (uint256) {
         Policy memory policy = _policies[agent];
         Spend memory s = _spend[agent];
