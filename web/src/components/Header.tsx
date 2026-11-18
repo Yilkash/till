@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks } from "@/lib/env";
 import { LoginButton } from "./LoginButton";
+import { LogoMark } from "./Logo";
 import { useNetwork } from "@/lib/network";
 
 const links = [
@@ -27,7 +28,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <span className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <LogoMark />
             <span className="brand-name">Till</span>
           </span>
           {/* Shop staff open receipts to refund, so they can connect here. */}
@@ -46,7 +47,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <Link href="/" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
+            <LogoMark />
             <span className="brand-name">Till</span>
           </Link>
           <nav className="nav" aria-label="Main">

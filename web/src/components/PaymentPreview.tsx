@@ -1,3 +1,4 @@
+import { LogoMark } from "./Logo";
 import QRCode from "qrcode";
 
 // This illustration encodes explanatory text, never a live payment request.
@@ -11,7 +12,7 @@ export function PaymentPreview() {
       <div className="payment-ground" />
       <div className="payment-rays"><i /><i /><i /></div>
       <div className="payment-device">
-        <div className="device-brand"><span className="brand-mark" /><span>Till</span></div>
+        <div className="device-brand"><LogoMark size={26} /><span>Till</span></div>
         <div className="device-amount">$25.00</div>
         <div className="device-qr"><svg viewBox={`-2 -2 ${qr.modules.size + 4} ${qr.modules.size + 4}`} aria-hidden="true" shapeRendering="crispEdges"><path d={qrPath} fill="currentColor" /></svg><i /><i /><i /><i /><span className="scan-line" /></div>
         <div className="device-caption"><svg viewBox="0 0 24 26" fill="none" aria-hidden="true"><path d="M12 1 23 5v8c0 6-7 10-11 12C8 23 1 19 1 13V5Z" fill="#09c976"/><path d="m6 13 4 4 8-9" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>Scan to Pay</div>
