@@ -256,12 +256,12 @@ export default function AgentsPage() {
     </>
   );
 
-  const assistantField = (
+  const agentField = (
     <details className="more">
-      <summary>Which assistant{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? ": Till's demo shopping assistant" : ""}</summary>
+      <summary>Which agent{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? ": Till's demo shopping agent" : ""}</summary>
       <label className="field">
         <span>
-          Assistant ID <span className="hint">(the address your AI assistant signs with)</span>
+          Agent ID <span className="hint">(the address your AI agent signs with)</span>
         </span>
         <input className="mono" value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
       </label>
@@ -272,8 +272,8 @@ export default function AgentsPage() {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 560, margin: "48px auto" }}>
-          <h1>Your AI assistant</h1>
-          <p className="lede">Let an AI assistant restock for you, with a spending card that has limits you set. Log in to start.</p>
+          <h1>Your AI agent</h1>
+          <p className="lede">Let an AI agent restock for you, with a spending card that has limits you set. Log in to start.</p>
           <LoginButton big />
         </div>
       </main>
@@ -286,10 +286,10 @@ export default function AgentsPage() {
     <main className="shell">
       <div className="page-head">
         <div>
-          <p className="eyebrow">AI assistant</p>
-          <h1>{vault ? "Your assistant's spending card" : "Give your AI assistant a spending card"}</h1>
+          <p className="eyebrow">AI agent</p>
+          <h1>{vault ? "Your agent's spending card" : "Give your AI agent a spending card"}</h1>
           <p className="lede">
-            Your assistant can buy from your suppliers with this card. It can never spend more than you allow, only at shops you pick, and big payments wait for your OK.
+            Your agent can buy from your suppliers with this card. It can never spend more than you allow, only at shops you pick, and big payments wait for your OK.
           </p>
         </div>
         {vault && (
@@ -311,7 +311,7 @@ export default function AgentsPage() {
               <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
             </span>
           </label>
-          {assistantField}
+          {agentField}
           <button type="button" className="btn big block" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
             {busy === "setup" ? "Creating the card…" : "Create spending card"}
           </button>
@@ -324,7 +324,7 @@ export default function AgentsPage() {
           <section className="stack" style={{ flex: "1 1 360px" }} aria-label="Spending card">
             <div className={`spend-card${frozen ? " frozen" : ""}`}>
               <div className="row-between">
-                <span className="label">{frozen ? "Paused: your assistant can't pay" : "Left to spend this week"}</span>
+                <span className="label">{frozen ? "Paused: your agent can't pay" : "Left to spend this week"}</span>
                 <span className="label">Till</span>
               </div>
               <div className="big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</div>
@@ -336,7 +336,7 @@ export default function AgentsPage() {
               <div className="meta">
                 <span>On the card: ${balance !== undefined ? money(balance) : "…"}</span>
                 <span>
-                  {policy?.active ? `Works until ${new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "No assistant yet"}
+                  {policy?.active ? `Works until ${new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "No agent yet"}
                 </span>
               </div>
             </div>
@@ -433,20 +433,20 @@ export default function AgentsPage() {
                 </div>
               </div>
             ) : (
-              <p className="notice warn">Your assistant can&apos;t use this card yet. Set its limits below.</p>
+              <p className="notice warn">Your agent can&apos;t use this card yet. Set its limits below.</p>
             )}
             <details className="more" open={!policy?.active}>
               <summary>Change the limits</summary>
               <div className="stack">
                 {ruleFields}
-                {assistantField}
+                {agentField}
                 <div className="row" style={{ gap: 8 }}>
                   <button type="button" className="btn big" style={{ flex: 1 }} disabled={!agent || Boolean(busy)} onClick={saveRules}>
                     {busy === "rules" ? "Saving…" : policy?.active ? "Save limits" : "Turn on the card"}
                   </button>
                   {policy?.active && agent && (
                     <button type="button" className="btn big danger" disabled={Boolean(busy)} onClick={() => void send("revoke", () => w({ address: vault, abi: agentVaultAbi, functionName: "revokeAgent", args: [agent] }))}>
-                      {busy === "revoke" ? "Stopping…" : "Stop this assistant"}
+                      {busy === "revoke" ? "Stopping…" : "Stop this agent"}
                     </button>
                   )}
                 </div>

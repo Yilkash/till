@@ -35,9 +35,11 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (ready) return;
+    // Only the big button explains itself on its own; the small header button waits for a click.
+    if (!big) return;
     const t = setTimeout(() => setSlow(true), 10_000);
     return () => clearTimeout(t);
-  }, [ready]);
+  }, [ready, big]);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

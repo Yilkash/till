@@ -61,20 +61,20 @@ function vaultReason(e: unknown): string {
     if (revert instanceof ContractFunctionRevertedError) {
       const n = revert.data?.errorName;
       const args = revert.data?.args ?? [];
-      if (n === "VaultFrozen") return "You paused the spending card. Unpause it to let your assistant pay.";
-      if (n === "AgentNotActive") return "This assistant isn't allowed to use the card (never added, or stopped).";
-      if (n === "AgentExpired") return "The card has expired for this assistant. Set new limits to renew it.";
-      if (n === "ShopNotAllowed") return "This shop isn't on the list of places your assistant may buy from.";
-      if (n === "OverPaymentCap") return `That's more than your assistant may pay at once (your limit is ${usd(args[0])}).`;
+      if (n === "VaultFrozen") return "You paused the spending card. Unpause it to let your agent pay.";
+      if (n === "AgentNotActive") return "This agent isn't allowed to use the card (never added, or stopped).";
+      if (n === "AgentExpired") return "The card has expired for this agent. Set new limits to renew it.";
+      if (n === "ShopNotAllowed") return "This shop isn't on the list of places your agent may buy from.";
+      if (n === "OverPaymentCap") return `That's more than your agent may pay at once (your limit is ${usd(args[0])}).`;
       if (n === "OverBudget") return `That's over this week's limit (${usd(args[0])} left).`;
-      if (n === "BadSignature") return "The request didn't come from your assistant.";
+      if (n === "BadSignature") return "The request didn't come from your agent.";
       if (n === "IntentExpired") return "The request took too long and expired. Try again.";
       if (n === "ShopPaused") return "The shop is paused.";
-      if (/exceeds balance/i.test(revert.reason ?? "")) return "There isn't enough money on the card. Add some on the AI assistant page.";
+      if (/exceeds balance/i.test(revert.reason ?? "")) return "There isn't enough money on the card. Add some on the AI agent page.";
       if (n) return n;
       if (revert.reason) return revert.reason;
     }
-    if (/exceeds balance/i.test(e.message)) return "There isn't enough money on the card. Add some on the AI assistant page.";
+    if (/exceeds balance/i.test(e.message)) return "There isn't enough money on the card. Add some on the AI agent page.";
     return e.shortMessage;
   }
   return (e as Error).message;
@@ -138,7 +138,7 @@ export async function POST(req: Request) {
   const orderId = newOrderId();
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
   const signature = await agent.signTypedData(payIntentTypedData(net.chain.id, vault, { agent: agent.address, shopId: plan.shop.id, orderId, amount, deadline }));
-  steps.push({ title: "Ask the spending card to pay", status: "done", detail: "For this shop and this amount only. Your assistant never holds your money." });
+  steps.push({ title: "Ask the spending card to pay", status: "done", detail: "For this shop and this amount only. Your agent never holds your money." });
 
   // 4. The vault decides
   const call = {
@@ -172,14 +172,14 @@ export async function POST(req: Request) {
       steps.push({
         title: "Check your limits",
         status: "waiting",
-        detail: `It's within your weekly limit, but over the amount you want to OK yourself. It's waiting for you on the AI assistant page.`,
+        detail: `It's within your weekly limit, but over the amount you want to OK yourself. It's waiting for you on the AI agent page.`,
       });
       return NextResponse.json({ steps, outcome: "approval", tx: hash, shopId: plan.shop.id.toString(), orderId, requestId });
     }
     steps.push({
       title: "Check your limits and pay",
       status: "done",
-      detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows in their sales as an AI assistant payment.`,
+      detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows in their sales as an AI agent payment.`,
     });
     return NextResponse.json({ steps, outcome: "paid", tx: hash, shopId: plan.shop.id.toString(), orderId });
   } catch (e) {

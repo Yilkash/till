@@ -299,7 +299,7 @@ export default function TillPage() {
                 {history.map((h) => (
                   <Link key={h.orderId} href={`/receipt/${h.shopId}/${h.orderId}`} className="line sale-line">
                     <span>
-                      {h.paidAt ? timeOf(h.paidAt) : ""} · {h.note || orderLabel(h.orderId)} {h.byAgent && <span className="tag agent">AI assistant</span>}
+                      {h.paidAt ? timeOf(h.paidAt) : ""} · {h.note || orderLabel(h.orderId)} {h.byAgent && <span className="tag agent">AI agent</span>}
                     </span>
                     <span className="num">${money(h.amount)}</span>
                   </Link>
@@ -357,7 +357,7 @@ export default function TillPage() {
               <h2>Paid</h2>
               <div className="till-amount">${money(paid.amount)}</div>
               <p className="fine">
-                {paid.byAgent ? "Paid by an AI assistant" : "Paid by a customer"}
+                {paid.byAgent ? "Paid by an AI agent" : "Paid by a customer"}
                 {paid.note ? ` · ${paid.note}` : ""}
               </p>
               <div className="row" style={{ justifyContent: "center", gap: 16 }}>

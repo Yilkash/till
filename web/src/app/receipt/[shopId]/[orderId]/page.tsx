@@ -125,7 +125,7 @@ export default function ReceiptPage() {
         <div className="lines">
           <div className="line"><span>Order</span><span className="mono">{orderLabel(orderId)}</span></div>
           <div className="line"><span>Paid</span><span>{new Date(Number(p.paidAt) * 1000).toLocaleString("en-US")}</span></div>
-          <div className="line"><span>Paid by</span><span>{byAgent ? "AI assistant" : "Customer"} · {net.hasExplorer ? <a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a> : short(p.payer)}</span></div>
+          <div className="line"><span>Paid by</span><span>{byAgent ? "AI agent" : "Customer"} · {net.hasExplorer ? <a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a> : short(p.payer)}</span></div>
           {p.refunded > 0n && <div className="line"><span>Refunded</span><span className="num">−${money(p.refunded)}</span></div>}
           {tx && net.hasExplorer && <div className="line"><span>Proof</span><a href={txUrl(tx)} target="_blank" rel="noreferrer">View proof</a></div>}
         </div>

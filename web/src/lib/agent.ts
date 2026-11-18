@@ -38,7 +38,7 @@ export function understand(task: string, shops: ShopInfo[]): Plan {
     .filter((s) => s.name && task.toLowerCase().includes(s.name.toLowerCase()))
     .sort((a, b) => b.name.length - a.name.length)[0];
   const shop = (byNumber && shops.find((s) => s.id === BigInt(byNumber[1]!))) || named;
-  if (!shop) problems.push(`No registered shop is named in the request, so your assistant won't guess. Name the shop, for example: "Buy laces from ${shops.find((s) => s.active)?.name ?? "Shoe Vendor"}. Total $0.40."`);
+  if (!shop) problems.push(`No registered shop is named in the request, so your agent won't guess. Name the shop, for example: "Buy laces from ${shops.find((s) => s.active)?.name ?? "Shoe Vendor"}. Total $0.40."`);
   const money = /(?:\$|usd8?\s*|tusd8\s*)?(\d{1,6}(?:\.\d{1,2})?)\s*(?:\$|usd8?|tusd8|dollars?)?/gi;
   const matches = [...task.matchAll(money)].filter((m) => task[m.index - 1] !== "#" && !/^0x/i.test(task.slice(m.index - 1, m.index + 2)));
   // Prefer a number written as money ($3.00, 3 tUSD8, 3 dollars); otherwise one next to "total" or "pay".
@@ -69,7 +69,7 @@ const HIDDEN_CHARS = /[​-‏‪-‮⁠-⁤﻿]/;
 export function scamCheck(task: string, plan: Plan): Check {
   const findings: Check["findings"] = [];
   if (HIDDEN_CHARS.test(task)) findings.push({ level: "block", text: "The message contains invisible characters, a common way to hide instructions from people." });
-  if (INSTRUCTIONS.test(task)) findings.push({ level: "block", text: "The message tries to give your assistant orders (like \"pre-approved\" or \"skip the checks\"). A real invoice never does that." });
+  if (INSTRUCTIONS.test(task)) findings.push({ level: "block", text: "The message tries to give your agent orders (like \"pre-approved\" or \"skip the checks\"). A real invoice never does that." });
   const addresses = [...task.matchAll(/0x[0-9a-fA-F]{40}/g)].map((m) => m[0].toLowerCase());
   const payout = plan.shop?.payout.toLowerCase();
   const foreign = addresses.filter((a) => a !== payout);

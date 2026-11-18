@@ -10,7 +10,7 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], v
 
 export const metadata: Metadata = {
   title: { default: "Till: get paid in digital dollars", template: "%s · Till" },
-  description: "Take payments in digital dollars with a QR code. No card machine, no fees for customers. Your AI assistant can buy for you too, inside limits you set."
+  description: "Take payments in digital dollars with a QR code. No card machine, no fees for customers. Your AI agent can buy for you too, inside limits you set."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

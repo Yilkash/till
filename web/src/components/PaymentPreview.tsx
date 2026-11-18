@@ -6,7 +6,7 @@ const qrPath = Array.from(qr.modules.data).flatMap((value, index) => value ? [`M
 
 export function PaymentPreview() {
   return (
-    <div className="payment-illustration" role="img" aria-label="Illustration: a Till payment screen showing $25.00 and a QR code, with notes that a customer paid, an AI assistant restocked, and a scam invoice was stopped">
+    <div className="payment-illustration" role="img" aria-label="Illustration: a Till payment screen showing $25.00 and a QR code, with notes that a customer paid, an AI agent restocked, and a scam invoice was stopped">
       <div className="payment-orbit" />
       <div className="payment-ground" />
       <div className="payment-rays"><i /><i /><i /></div>
@@ -18,7 +18,7 @@ export function PaymentPreview() {
       </div>
       <div className="float-notes" aria-hidden="true">
         <span className="note n1"><b className="ok">✓</b> Customer paid <strong>$25.00</strong></span>
-        <span className="note n2"><b className="ai">✦</b> AI assistant restocked laces <strong>$4.00</strong></span>
+        <span className="note n2"><b className="ai">✦</b> AI agent restocked laces <strong>$4.00</strong></span>
         <span className="note n3"><b className="stop">✕</b> Scam invoice stopped</span>
       </div>
     </div>

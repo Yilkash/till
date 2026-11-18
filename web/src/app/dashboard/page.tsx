@@ -93,7 +93,7 @@ export default function DashboardPage() {
         <div>
           <p className="eyebrow">Sales</p>
           <h1>{selected?.name ?? "No shop yet"}</h1>
-          <p className="lede">Every payment and refund, from customers and AI assistants.</p>
+          <p className="lede">Every payment and refund, from customers and AI agents.</p>
         </div>
         <div className="row" style={{ gap: 8 }}>
           {mine.length > 1 && (
@@ -121,7 +121,7 @@ export default function DashboardPage() {
             <div className="stat" style={{ background: "var(--tile-sky)" }}><span>Sold today</span><strong>${money(sold)}</strong><small>{count} sale{count === 1 ? "" : "s"}</small></div>
             <div className="stat" style={{ background: "var(--tile-peach)" }}><span>Given back today</span><strong>${money(refunded)}</strong></div>
             <div className="stat" style={{ background: "var(--tile-mint)" }}><span>You keep today</span><strong>${money(sold - refunded)}</strong></div>
-            <div className="stat" style={{ background: "var(--tile-lemon)" }}><span>From AI assistants</span><strong>${money(fromAgents)}</strong></div>
+            <div className="stat" style={{ background: "var(--tile-lemon)" }}><span>From AI agents</span><strong>${money(fromAgents)}</strong></div>
           </div>
 
           <section className="card stack" aria-label="All payments">
@@ -145,7 +145,7 @@ export default function DashboardPage() {
                         <td>{r.time ? new Date(r.time * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "…"}</td>
                         <td><Link href={`/receipt/${r.shopId}/${r.orderId}`}>{orderLabel(r.orderId)}</Link></td>
                         <td>
-                          {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI assistant</span> : <span className="tag">Customer</span>} {short(r.payer)}
+                          {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI agent</span> : <span className="tag">Customer</span>} {short(r.payer)}
                         </td>
                         <td className="num">{r.kind === "refunded" ? "−" : ""}${money(r.amount)}</td>
                         <td>{net.hasExplorer ? <a href={txUrl(r.tx)} target="_blank" rel="noreferrer">View</a> : short(r.tx)}</td>

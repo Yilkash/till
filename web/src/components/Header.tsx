@@ -11,7 +11,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/till", label: "Take a payment" },
   { href: "/dashboard", label: "Sales" },
-  { href: "/agents", label: "AI assistant" },
+  { href: "/agents", label: "AI agent" },
   { href: "/shops", label: "My shop" },
 ];
 

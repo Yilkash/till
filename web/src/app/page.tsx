@@ -34,7 +34,7 @@ export default function Home() {
             <strong>${money(sold)}</strong>
             <span>
               today · {count} sale{count === 1 ? "" : "s"}
-              {fromAgents > 0n ? ` · $${money(fromAgents)} from AI assistants` : ""}
+              {fromAgents > 0n ? ` · $${money(fromAgents)} from AI agents` : ""}
             </span>
           </div>
         </section>
@@ -52,7 +52,7 @@ export default function Home() {
           </Link>
           <Link className="tile peach" href="/agents">
             <span className="tile-icon" aria-hidden="true">✦</span>
-            <h2>AI assistant</h2>
+            <h2>AI agent</h2>
             <p>Let it restock for you with a spending card you control.</p>
           </Link>
         </div>
@@ -70,7 +70,7 @@ export default function Home() {
                 <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="line sale-line">
                   <span>
                     {r.time ? timeOf(r.time) : "…"} ·{" "}
-                    {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI assistant</span> : "Customer"}
+                    {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI agent</span> : "Customer"}
                   </span>
                   <span className="num">
                     {r.kind === "refunded" ? "−" : ""}${money(r.amount)}
@@ -90,7 +90,7 @@ export default function Home() {
         <div className="hero-copy">
           <h1>Get paid in<br /><em>digital dollars.</em></h1>
           <h2>No card machine needed.</h2>
-          <p className="hero-description">Type the amount, show a QR code, and get paid in seconds. Your <strong>AI assistant</strong> can restock for you too, with a spending card you control.</p>
+          <p className="hero-description">Type the amount, show a QR code, and get paid in seconds. Your <strong>AI agent</strong>, software that shops for you, can restock too, with a spending card you control.</p>
           <div className="hero-actions">
             {ready && authenticated ? <Link className="btn big" href="/shops">Set up my shop <span aria-hidden="true">→</span></Link> : <LoginButton big label="Get started, it’s free →" />}
           </div>
@@ -106,11 +106,11 @@ export default function Home() {
         </ol>
       </section>
       <section className="how-section" aria-labelledby="safe-heading">
-        <div className="section-heading"><h2 id="safe-heading">Safe for people and AI assistants</h2></div>
+        <div className="section-heading"><h2 id="safe-heading">Safe for people and AI agents</h2></div>
         <div className="trust-grid">
           <div><span className="process-symbol"><FeatureIcon kind="shield" /></span><h3>The price is locked</h3><p>The amount is set when you ring it up. Nobody can change it on the way to the customer.</p></div>
           <div><span className="process-symbol"><FeatureIcon kind="check" /></span><h3>Only to your shop</h3><p>Money can only reach the account you registered, never an address someone types in.</p></div>
-          <div className="ai"><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>AI that can&apos;t overspend</h3><p>Your AI assistant shops with a spending card: a weekly limit, your chosen suppliers, and big payments wait for your OK. Scam invoices get stopped.</p><Link href="/agents">Meet the AI assistant →</Link></div>
+          <div className="ai"><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>AI that can&apos;t overspend</h3><p>Your AI agent shops with a spending card: a weekly limit, your chosen suppliers, and big payments wait for your OK. Scam invoices get stopped.</p><Link href="/agents">Meet the AI agent →</Link></div>
         </div>
       </section>
       <footer className="landing-footer"><span>Simple payments. More possibilities.</span><Link href="/till">Open your till <span aria-hidden="true">→</span></Link></footer>
