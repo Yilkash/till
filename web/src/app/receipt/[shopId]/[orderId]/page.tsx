@@ -1,11 +1,11 @@
 "use client";
 
-import { addressUrl, erc20Abi, tillAbi, tillRegistryAbi, TUSD8_ADDRESS, txUrl } from "@aevum-kit/aevum";
+import { addressUrl, authorizationWindow, checkoutTypedData, tillAbi, tillRegistryAbi, TUSD8_ADDRESS, txUrl } from "@aevum-kit/aevum";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { parseUnits, type Hash, type Hex } from "viem";
 import { useAccount, useConfig, usePublicClient, useReadContract } from "wagmi";
-import { readContract, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { readContract, signTypedData } from "wagmi/actions";
 import { explain } from "@/lib/errors";
 import { money, orderLabel, short } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
@@ -68,16 +68,33 @@ export default function ReceiptPage() {
       const value = parseUnits(refundAmount || "0", 6);
       if (value <= 0n || value > refundable) throw new Error(`Refund between 0.01 and ${money(refundable)}.`);
       if (shop.data.payout.toLowerCase() !== address.toLowerCase()) {
-        throw new Error("Refunds come from the shop's payout wallet. Connect that wallet to refund.");
+        throw new Error("Refunds come from the shop's payout wallet. Log in with the account that owns the shop.");
       }
-      const allowance = await readContract(config, { address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [address, net.till], chainId: net.chain.id });
-      if (allowance < value) {
-        const h = await writeContract(config, { address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "approve", args: [net.till, value], chainId: net.chain.id, type: "legacy" });
-        await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
-      }
-      const h = await writeContract(config, { address: net.till, abi: tillAbi, functionName: "refund", args: [shopId, orderId, value], chainId: net.chain.id, type: "legacy" });
-      await waitForTransactionReceipt(config, { hash: h, chainId: net.chain.id });
-      setDone(`Refunded $${money(value)} to the customer.`);
+      // One signature from the shop's payout wallet, no gas: Till's server submits it, and the
+      // contract only lets the money go back to the wallet that paid.
+      const nonce = await readContract(config, { address: net.till, abi: tillAbi, functionName: "refundNonce", args: [shopId, orderId], chainId: net.chain.id });
+      const { validAfter, validBefore } = authorizationWindow(600);
+      const signature = await signTypedData(config, {
+        account: address,
+        ...checkoutTypedData(net.chain.id, TUSD8_ADDRESS, { from: address, to: net.till, value, validAfter, validBefore, nonce }),
+      });
+      const res = await fetch("/api/refund", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chainId: net.chain.id,
+          shopId: shopId.toString(),
+          orderId,
+          amount: value.toString(),
+          validAfter: validAfter.toString(),
+          validBefore: validBefore.toString(),
+          signature,
+        }),
+      });
+      const body = (await res.json()) as { tx?: Hash; pending?: boolean; error?: string };
+      if (!res.ok || !body.tx) throw new Error(body.error ?? "The refund didn't go through.");
+      setDone(body.pending ? `Refund of $${money(value)} sent. It will show here in a few seconds.` : `Refunded $${money(value)} to the customer.`);
+      setTimeout(() => void payment.refetch(), 4000);
       setRefundAmount("");
       void payment.refetch();
     } catch (e) {
