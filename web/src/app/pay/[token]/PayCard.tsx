@@ -87,20 +87,23 @@ export function PayCard({ order, token }: { order: Order; token: string }) {
   return (
     <main className="shell">
       <div className="card stack pay-card">
-        <p className="eyebrow">Pay</p>
-        <h1>{name}</h1>
+        <div className="pay-shop">
+          <span className="shop-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+          <p className="fine">You&apos;re paying</p>
+          <h1 style={{ fontSize: 26 }}>{name}</h1>
+        </div>
         <div className="till-amount">${money(amount)}</div>
-        {order.note && <p className="lede">{order.note}</p>}
+        {order.note && <p className="lede" style={{ margin: "0 auto" }}>{order.note}</p>}
 
         {isPaid ? (
           <div className="paid stack" role="status">
             <div className="paid-mark">✓</div>
-            <h2>{phase === "done" ? "Paid. Thank you!" : "This order is already paid"}</h2>
+            <h2>{phase === "done" ? "Paid. Thank you!" : "This is already paid"}</h2>
             <div className="row" style={{ justifyContent: "center", gap: 16 }}>
               <Link href={`/receipt/${order.shopId}/${order.orderId}`}>Your receipt</Link>
               {tx && net?.hasExplorer && (
                 <a href={txUrl(tx)} target="_blank" rel="noreferrer">
-                  Proof on the explorer
+                  Proof
                 </a>
               )}
             </div>
@@ -117,15 +120,17 @@ export function PayCard({ order, token }: { order: Order; token: string }) {
         ) : (
           <>
             <button type="button" className="btn big block" disabled={phase === "signing" || phase === "sending" || !enough} onClick={pay}>
-              {phase === "signing" ? "Approve in your wallet…" : phase === "sending" ? "Paying…" : `Pay $${money(amount)}`}
+              {phase === "signing" ? "Confirming…" : phase === "sending" ? "Paying…" : `Pay $${money(amount)}`}
             </button>
             {!enough && (
               <div className="notice warn" role="status">
-                <strong>Not enough in your wallet</strong>
-                <span>This needs ${money(amount)} in tUSD8 (test dollars).</span>
+                <strong>Not enough money</strong>
+                <span>
+                  You have ${money(balance.data ?? 0n)}. This needs ${money(amount)} in test dollars (tUSD8).
+                </span>
               </div>
             )}
-            <p className="fine">No fees. The approval only works for this exact amount, this shop and this order, for 10 minutes.</p>
+            <p className="trust">🔒 No fees. Your OK only works for this shop, this amount and this order.</p>
           </>
         )}
 

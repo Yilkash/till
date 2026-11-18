@@ -109,7 +109,7 @@ export default function ReceiptPage() {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 480, margin: "48px auto" }}>
-          <h1>No payment yet</h1>
+          <h1>Not paid yet</h1>
           <p className="lede">This order hasn&apos;t been paid.</p>
         </div>
       </main>
@@ -118,28 +118,28 @@ export default function ReceiptPage() {
 
   return (
     <main className="shell">
-      <div className="card stack pay-card receipt">
-        <p className="eyebrow">Receipt</p>
-        <h1>{shop.data?.name ?? "…"}</h1>
+      <div className="card stack pay-card receipt-paper">
+        <p className="fine">Receipt</p>
+        <h1 style={{ fontSize: 26 }}>{shop.data?.name ?? "…"}</h1>
         <div className="till-amount">${money(p.amount)}</div>
         <div className="lines">
           <div className="line"><span>Order</span><span className="mono">{orderLabel(orderId)}</span></div>
           <div className="line"><span>Paid</span><span>{new Date(Number(p.paidAt) * 1000).toLocaleString("en-US")}</span></div>
-          <div className="line"><span>Paid by</span><span>{byAgent ? "AI agent vault" : "Customer"} · {net.hasExplorer ? <a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a> : short(p.payer)}</span></div>
+          <div className="line"><span>Paid by</span><span>{byAgent ? "AI assistant" : "Customer"} · {net.hasExplorer ? <a href={addressUrl(p.payer)} target="_blank" rel="noreferrer">{short(p.payer)}</a> : short(p.payer)}</span></div>
           {p.refunded > 0n && <div className="line"><span>Refunded</span><span className="num">−${money(p.refunded)}</span></div>}
-          {tx && net.hasExplorer && <div className="line"><span>Proof</span><a href={txUrl(tx)} target="_blank" rel="noreferrer">View on the explorer</a></div>}
+          {tx && net.hasExplorer && <div className="line"><span>Proof</span><a href={txUrl(tx)} target="_blank" rel="noreferrer">View proof</a></div>}
         </div>
-        <p className="fine">This receipt is read straight from the Till contract on {net.chain.name}. Nobody can edit it.</p>
+        <p className="trust">🔒 This receipt is recorded on {net.chain.name}. Nobody can change it.</p>
 
         {onChain && canRefund.data && refundable > 0n && (
           <div className="stack refund-box">
-            <h2>Refund</h2>
+            <h2>Give money back</h2>
             <div className="row" style={{ gap: 8 }}>
               <input className="inline-input" inputMode="decimal" placeholder={`Up to ${money(refundable)}`} value={refundAmount} onChange={(e) => setRefundAmount(e.target.value.replace(/[^\d.]/g, ""))} />
               <button type="button" className="btn small ghost" onClick={() => setRefundAmount((Number(refundable) / 1e6).toFixed(2))}>All</button>
               <button type="button" className="btn small" disabled={busy || !refundAmount} onClick={refund}>{busy ? "Refunding…" : "Refund"}</button>
             </div>
-            <p className="fine">The money goes back only to the wallet that paid, never more than was paid.</p>
+            <p className="fine">It goes back only to the customer who paid, never more than they paid. No fees.</p>
           </div>
         )}
         {done && <div className="notice good" role="status"><strong>{done}</strong></div>}

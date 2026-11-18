@@ -1,57 +1,120 @@
+"use client";
+
+import { usePrivy } from "@privy-io/react-auth";
 import Link from "next/link";
+import { FeatureIcon } from "@/components/FeatureIcon";
+import { PaymentPreview } from "@/components/PaymentPreview";
+import { LoginButton } from "@/components/LoginButton";
+import { money, timeOf } from "@/lib/money";
+import { useSales } from "@/lib/sales";
+import { useSelectedShop, useShops } from "@/lib/shops";
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
 
 export default function Home() {
+  const { ready, authenticated, user } = usePrivy();
+  const { mine, isLoading } = useShops();
+  const { selected } = useSelectedShop(mine);
+  const { sold, count, rows, fromAgents } = useSales(selected);
+
+  if (ready && authenticated && !isLoading && selected) {
+    const first = user?.google?.name?.split(" ")[0] ?? user?.email?.address?.split("@")[0];
+    return (
+      <main className="shell">
+        <section className="greeting">
+          <p className="eyebrow">{selected.name}</p>
+          <h1>
+            {greeting()}
+            {first ? `, ${first}` : ""}
+          </h1>
+          <div className="today">
+            <strong>${money(sold)}</strong>
+            <span>
+              today · {count} sale{count === 1 ? "" : "s"}
+              {fromAgents > 0n ? ` · $${money(fromAgents)} from AI assistants` : ""}
+            </span>
+          </div>
+        </section>
+
+        <div className="grid-3">
+          <Link className="tile sky" href="/till">
+            <span className="tile-icon" aria-hidden="true">＄</span>
+            <h2>Take a payment</h2>
+            <p>Type the amount and show the QR code.</p>
+          </Link>
+          <Link className="tile mint" href="/dashboard">
+            <span className="tile-icon" aria-hidden="true">↗</span>
+            <h2>Sales</h2>
+            <p>Every payment and refund, and a file for your accountant.</p>
+          </Link>
+          <Link className="tile peach" href="/agents">
+            <span className="tile-icon" aria-hidden="true">✦</span>
+            <h2>AI assistant</h2>
+            <p>Let it restock for you with a spending card you control.</p>
+          </Link>
+        </div>
+
+        <section className="card stack">
+          <div className="row-between">
+            <h2>Latest</h2>
+            <Link href="/dashboard">See all</Link>
+          </div>
+          {rows.length === 0 ? (
+            <p className="empty">No payments yet. Take your first one.</p>
+          ) : (
+            <div className="lines">
+              {rows.slice(0, 5).map((r) => (
+                <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="line sale-line">
+                  <span>
+                    {r.time ? timeOf(r.time) : "…"} ·{" "}
+                    {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI assistant</span> : "Customer"}
+                  </span>
+                  <span className="num">
+                    {r.kind === "refunded" ? "−" : ""}${money(r.amount)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <main className="shell">
-      <section className="hero">
-        <p className="eyebrow">Till · on QDay Aevum</p>
-        <h1>Stablecoin payments that feel like a card.</h1>
-        <p className="lede">
-          One till for people <em>and</em> AI agents. Customers scan and pay in seconds, with no fees and no crypto words. AI agents buy from the same shop,
-          inside budgets their owners set. Receipts, refunds and the day&apos;s sales, all in one place.
-        </p>
-        <div className="row" style={{ gap: 12 }}>
-          <Link className="btn big" href="/till">
-            Open the till
-          </Link>
-          <Link className="btn big ghost" href="/shops">
-            Register a shop
-          </Link>
+    <main className="shell landing">
+      <section className="landing-hero">
+        <div className="hero-copy">
+          <span className="intro-pill"><FeatureIcon kind="shield" /> No fees for your customers</span>
+          <h1>Get paid in<br /><em>digital dollars.</em></h1>
+          <h2>No card machine needed.</h2>
+          <p className="hero-description">Type the amount, show a QR code, and get paid in seconds.</p>
+          <div className="hero-actions">
+            {ready && authenticated ? <Link className="btn big" href="/shops">Set up my shop <span aria-hidden="true">→</span></Link> : <LoginButton big label="Get started, it’s free →" />}
+          </div>
+        </div>
+        <PaymentPreview />
+      </section>
+      <section className="how-section" id="how" aria-labelledby="how-heading">
+        <div className="section-heading"><h2 id="how-heading">How it works</h2></div>
+        <ol className="process-grid">
+          <li><span className="process-symbol"><FeatureIcon kind="keypad" /></span><h3>Type the amount</h3><p>Ring up a sale on your phone,<br />like a card machine.</p></li>
+          <li><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>Customer scans and pays</h3><p>They see your shop name<br />and the price.</p></li>
+          <li><span className="process-symbol"><FeatureIcon kind="check" /></span><h3>Hear the chime</h3><p>“Paid” appears, with a receipt.<br />You’re ready for the next sale.</p></li>
+        </ol>
+      </section>
+      <section className="how-section" aria-labelledby="safe-heading">
+        <div className="section-heading"><h2 id="safe-heading">Safe for people and AI assistants</h2></div>
+        <div className="trust-grid">
+          <div><span className="process-symbol"><FeatureIcon kind="shield" /></span><h3>The price is locked</h3><p>The amount is set when you ring it up. Nobody can change it on the way to the customer.</p></div>
+          <div><span className="process-symbol"><FeatureIcon kind="check" /></span><h3>Only to your shop</h3><p>Money can only reach the account you registered, never an address someone types in.</p></div>
+          <div className="ai"><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>AI that can&apos;t overspend</h3><p>Your AI assistant shops with a spending card: a weekly limit, your chosen suppliers, and big payments wait for your OK. Scam invoices get stopped.</p><Link href="/agents">Meet the AI assistant →</Link></div>
         </div>
       </section>
-
-      <div className="grid-3">
-        <div className="card stack">
-          <h2>For the shop</h2>
-          <p>Type the amount, show the QR code, hear the chime. One-tap refunds, a daily sales report and a CSV for the accountant.</p>
-        </div>
-        <div className="card stack">
-          <h2>For the customer</h2>
-          <p>Scan, check the shop and amount, approve. No gas, no fees. The receipt lives on the chain and can&apos;t be edited.</p>
-        </div>
-        <div className="card stack">
-          <h2>For AI agents</h2>
-          <p>Agents pay the same till with a scoped key: a weekly budget, a cap per payment, allowed shops, an expiry, and a person approves anything big.</p>
-        </div>
-      </div>
-
-      <section className="card stack" style={{ marginTop: 24 }}>
-        <h2>Safe by design</h2>
-        <div className="grid-2">
-          <p>
-            <strong>Pay a shop, not an address.</strong> Customers and agents pay a registered shop. The money can only go to the payout address its owner set.
-          </p>
-          <p>
-            <strong>Prices can&apos;t be changed.</strong> The till signs every order. Nobody can edit the amount between the till and the customer.
-          </p>
-          <p>
-            <strong>Agents can&apos;t overspend.</strong> The agent&apos;s vault enforces its budget, shops and expiry on-chain, even if the agent is tricked.
-          </p>
-          <p>
-            <strong>Refunds go back to the payer.</strong> Never to anyone else, and never more than was paid.
-          </p>
-        </div>
-      </section>
+      <footer className="landing-footer"><span>Simple payments. More possibilities.</span><Link href="/till">Open your till <span aria-hidden="true">→</span></Link></footer>
     </main>
   );
 }

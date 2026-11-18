@@ -8,10 +8,11 @@ import { LoginButton } from "./LoginButton";
 import { useNetwork } from "@/lib/network";
 
 const links = [
-  { href: "/till", label: "Till" },
+  { href: "/", label: "Home" },
+  { href: "/till", label: "Take a payment" },
   { href: "/dashboard", label: "Sales" },
-  { href: "/agents", label: "AI agents" },
-  { href: "/shops", label: "Shops" },
+  { href: "/agents", label: "AI assistant" },
+  { href: "/shops", label: "My shop" },
 ];
 
 export function Header() {
@@ -101,7 +102,7 @@ export function Header() {
         <div className="banner" role="alert">
           <div className="shell">
             <span>
-              Your wallet is on another network. This app is set to <strong>{net.chain.name} ({net.chain.id})</strong>.
+              Your wallet is on a different network. Till uses <strong>{net.chain.name} ({net.chain.id})</strong>.
             </span>
             <button type="button" className="btn warn small" onClick={() => select(net.key)}>
               Switch network

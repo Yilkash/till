@@ -61,20 +61,20 @@ function vaultReason(e: unknown): string {
     if (revert instanceof ContractFunctionRevertedError) {
       const n = revert.data?.errorName;
       const args = revert.data?.args ?? [];
-      if (n === "VaultFrozen") return "The owner froze this vault. No agent can pay until it's unfrozen.";
-      if (n === "AgentNotActive") return "This agent has no active key in the vault (never added, or revoked).";
-      if (n === "AgentExpired") return "This agent's key has expired.";
-      if (n === "ShopNotAllowed") return "This shop isn't on the agent's list of allowed shops.";
-      if (n === "OverPaymentCap") return `That's more than the agent may pay at once (cap ${usd(args[0])}).`;
-      if (n === "OverBudget") return `That's over the agent's budget for this period (${usd(args[0])} left).`;
-      if (n === "BadSignature") return "The payment intent's signature doesn't match the agent.";
-      if (n === "IntentExpired") return "The payment intent expired before it was submitted.";
+      if (n === "VaultFrozen") return "You paused the spending card. Unpause it to let your assistant pay.";
+      if (n === "AgentNotActive") return "This assistant isn't allowed to use the card (never added, or stopped).";
+      if (n === "AgentExpired") return "The card has expired for this assistant. Set new limits to renew it.";
+      if (n === "ShopNotAllowed") return "This shop isn't on the list of places your assistant may buy from.";
+      if (n === "OverPaymentCap") return `That's more than your assistant may pay at once (your limit is ${usd(args[0])}).`;
+      if (n === "OverBudget") return `That's over this week's limit (${usd(args[0])} left).`;
+      if (n === "BadSignature") return "The request didn't come from your assistant.";
+      if (n === "IntentExpired") return "The request took too long and expired. Try again.";
       if (n === "ShopPaused") return "The shop is paused.";
-      if (/exceeds balance/i.test(revert.reason ?? "")) return "The vault doesn't have enough money. Add money to the vault.";
+      if (/exceeds balance/i.test(revert.reason ?? "")) return "There isn't enough money on the card. Add some on the AI assistant page.";
       if (n) return n;
       if (revert.reason) return revert.reason;
     }
-    if (/exceeds balance/i.test(e.message)) return "The vault doesn't have enough money. Add money to the vault.";
+    if (/exceeds balance/i.test(e.message)) return "There isn't enough money on the card. Add some on the AI assistant page.";
     return e.shortMessage;
   }
   return (e as Error).message;
@@ -116,29 +116,29 @@ export async function POST(req: Request) {
   }
   const plan = understand(task, shops);
   if (plan.problems.length || !plan.shop || !plan.amount) {
-    steps.push({ title: "Understand the request", status: "failed", detail: plan.problems.join(" ") });
+    steps.push({ title: "Read the request", status: "failed", detail: plan.problems.join(" ") });
     return NextResponse.json({ steps, outcome: "unclear" });
   }
-  steps.push({ title: "Understand the request", status: "done", detail: `Pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.` });
+  steps.push({ title: "Read the request", status: "done", detail: `Pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.` });
 
   // 2. Check for tricks
   const check = scamCheck(task, plan);
   if (check.verdict !== "pass") {
     steps.push({
-      title: "Check for scams and hidden instructions",
+      title: "Check for scams",
       status: check.verdict === "block" ? "blocked" : "waiting",
       detail: check.findings.map((f) => f.text).join(" "),
     });
     return NextResponse.json({ steps, outcome: check.verdict === "block" ? "blocked" : "review" });
   }
-  steps.push({ title: "Check for scams and hidden instructions", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}'s registered address.` });
+  steps.push({ title: "Check for scams", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}.` });
 
   // 3. Sign the intent
   const amount = parseUnits(plan.amount, TUSD8_DECIMALS);
   const orderId = newOrderId();
   const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
   const signature = await agent.signTypedData(payIntentTypedData(net.chain.id, vault, { agent: agent.address, shopId: plan.shop.id, orderId, amount, deadline }));
-  steps.push({ title: "Agent signs the payment", status: "done", detail: "For exactly this shop, order and amount, valid for 10 minutes. The agent holds no money and pays no gas." });
+  steps.push({ title: "Ask the spending card to pay", status: "done", detail: "For this shop and this amount only. Your assistant never holds your money." });
 
   // 4. The vault decides
   const call = {
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
   try {
     await client.simulateContract(call);
   } catch (e) {
-    steps.push({ title: "Vault checks the owner's rules", status: "blocked", detail: vaultReason(e) });
+    steps.push({ title: "Check your limits", status: "blocked", detail: vaultReason(e) });
     return NextResponse.json({ steps, outcome: "refused" });
   }
   try {
@@ -170,20 +170,20 @@ export async function POST(req: Request) {
     }
     if (requestId !== null) {
       steps.push({
-        title: "Vault checks the owner's rules",
+        title: "Check your limits",
         status: "waiting",
-        detail: `Within budget, but above the amount the owner approves by hand. Request #${requestId} is waiting on the AI agents page.`,
+        detail: `It's within your weekly limit, but over the amount you want to OK yourself. It's waiting for you on the AI assistant page.`,
       });
       return NextResponse.json({ steps, outcome: "approval", tx: hash, shopId: plan.shop.id.toString(), orderId, requestId });
     }
     steps.push({
-      title: "Vault checks the owner's rules and pays",
+      title: "Check your limits and pay",
       status: "done",
-      detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows on the shop's till and sales as an AI agent payment.`,
+      detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows in their sales as an AI assistant payment.`,
     });
     return NextResponse.json({ steps, outcome: "paid", tx: hash, shopId: plan.shop.id.toString(), orderId });
   } catch (e) {
-    steps.push({ title: "Vault checks the owner's rules", status: "failed", detail: vaultReason(e) });
+    steps.push({ title: "Check your limits", status: "failed", detail: vaultReason(e) });
     return NextResponse.json({ steps, outcome: "failed" });
   }
 }

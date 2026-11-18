@@ -45,8 +45,8 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
 
   if (!ready) {
     return (
-      <button type="button" className={`btn ${big ? "big block" : "small"}`} disabled>
-        …
+      <button type="button" className={`btn ${big ? "big block" : "small"}`} disabled aria-label="Loading sign in">
+        {big ? label : "Log in"}
       </button>
     );
   }

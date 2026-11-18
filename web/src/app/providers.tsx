@@ -31,11 +31,11 @@ export function Providers({ children }: { children: ReactNode }) {
       config={{
         loginMethods: ["google", "email", "wallet"],
         appearance: {
-          theme: "#15171c",
-          accentColor: "#0257FF",
+          theme: "light",
+          accentColor: "#0052FF",
           logo: "/till-logo.svg",
-          landingHeader: "Log in or create an account",
-          loginMessage: "Take and make payments in digital dollars. Nothing to install, no fees.",
+          landingHeader: "Welcome to Till",
+          loginMessage: "Log in or create an account. Nothing to install.",
           showWalletLoginFirst: false,
           walletChainType: "ethereum-only",
           walletList: ["metamask", "rabby_wallet", "detected_wallets"],

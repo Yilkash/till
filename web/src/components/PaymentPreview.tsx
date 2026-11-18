@@ -1,0 +1,22 @@
+import QRCode from "qrcode";
+
+// This illustration encodes explanatory text, never a live payment request.
+const qr = QRCode.create("Till demo — digital payments made simple. This is not a payment request.", { errorCorrectionLevel: "M" });
+const qrPath = Array.from(qr.modules.data).flatMap((value, index) => value ? [`M${index % qr.modules.size} ${Math.floor(index / qr.modules.size)}h1v1h-1z`] : []).join("");
+
+export function PaymentPreview() {
+  return (
+    <div className="payment-illustration" role="img" aria-label="Illustration of a Till payment card with a sample amount of 25 digital dollars and a demo QR code">
+      <div className="payment-orbit" />
+      <div className="payment-ground" />
+      <div className="payment-rays"><i /><i /><i /></div>
+      <div className="payment-device">
+        <div className="device-brand"><span className="brand-mark" /><span>Till</span></div>
+        <div className="device-amount">$25.00</div>
+        <div className="device-qr"><svg viewBox={`-2 -2 ${qr.modules.size + 4} ${qr.modules.size + 4}`} aria-hidden="true" shapeRendering="crispEdges"><path d={qrPath} fill="currentColor" /></svg><i /><i /><i /><i /></div>
+        <div className="device-caption"><svg viewBox="0 0 24 26" fill="none" aria-hidden="true"><path d="M12 1 23 5v8c0 6-7 10-11 12C8 23 1 19 1 13V5Z" fill="#09c976"/><path d="m6 13 4 4 8-9" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>Scan to Pay</div>
+      </div>
+      <span className="illustration-label">Payment preview · No real payment</span>
+    </div>
+  );
+}

@@ -23,7 +23,43 @@ interface Sale {
   byAgent?: boolean;
 }
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"];
+interface Product {
+  id: string;
+  name: string;
+  cents: number;
+}
+interface Line extends Product {
+  qty: number;
+}
+
+const toCents = (v: string) => {
+  const m = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(v.trim());
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : 0;
+};
+const dollars = (c: number) => (c / 100).toFixed(2);
+
+/** Products this shop sells, remembered on this device. */
+function useProducts(shopId: string | undefined) {
+  const key = `till:products:${shopId ?? ""}`;
+  const [products, setProducts] = useState<Product[]>([]);
+  useEffect(() => {
+    if (!shopId) return;
+    try {
+      setProducts(JSON.parse(localStorage.getItem(key) ?? "[]") as Product[]);
+    } catch {
+      setProducts([]);
+    }
+  }, [key, shopId]);
+  const save = (next: Product[]) => {
+    setProducts(next);
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Storage blocked: products last until reload.
+    }
+  };
+  return { products, save };
+}
 
 export default function TillPage() {
   const { net } = useNetwork();
@@ -41,24 +77,46 @@ export default function TillPage() {
   const [creating, setCreating] = useState(false);
   const chimed = useRef<string | null>(null);
 
-  function press(key: string) {
+  const { products, save: saveProducts } = useProducts(selected?.id.toString());
+  const [cart, setCart] = useState<Line[]>([]);
+  const [custom, setCustom] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [editing, setEditing] = useState(false);
+  const totalCents = cart.reduce((t, l) => t + l.cents * l.qty, 0);
+  const saleNote = cart.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(", ").slice(0, 80);
+
+  function add(p: Product) {
     setError(null);
-    if (key === "⌫") return setAmount((a) => a.slice(0, -1));
-    if (key === "." && (amount.includes(".") || amount === "")) return;
-    const next = amount + key;
-    if (!/^\d{0,7}(\.\d{0,2})?$/.test(next)) return;
-    setAmount(next.replace(/^0+(?=\d)/, ""));
+    setCart((c) => (c.some((l) => l.id === p.id) ? c.map((l) => (l.id === p.id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { ...p, qty: 1 }]));
+  }
+  function change(id: string, by: number) {
+    setCart((c) => c.map((l) => (l.id === id ? { ...l, qty: l.qty + by } : l)).filter((l) => l.qty > 0));
+  }
+  function addCustom() {
+    const cents = toCents(custom);
+    if (!cents) return;
+    add({ id: `custom-${Date.now()}`, name: note.trim() || "Item", cents });
+    setCustom("");
+    setNote("");
+  }
+  function addProduct() {
+    const cents = toCents(newPrice);
+    if (!newName.trim() || !cents) return;
+    saveProducts([...products, { id: `p-${Date.now()}`, name: newName.trim().slice(0, 40), cents }]);
+    setNewName("");
+    setNewPrice("");
   }
 
   async function charge() {
-    if (!selected || !amount) return;
+    if (!selected || totalCents <= 0) return;
     setCreating(true);
     setError(null);
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chainId: net.chain.id, shopId: selected.id.toString(), amount, note }),
+        body: JSON.stringify({ chainId: net.chain.id, shopId: selected.id.toString(), amount: dollars(totalCents), note: saleNote }),
       });
       const data = (await res.json()) as { token?: string; order?: { orderId: Hex; shopId: string; amount: string; note: string }; error?: string };
       if (!res.ok || !data.token || !data.order) throw new Error(data.error ?? "Couldn't start the sale.");
@@ -120,6 +178,8 @@ export default function TillPage() {
     setPaid(null);
     setAmount("");
     setNote("");
+    setCart([]);
+    setCustom("");
     setError(null);
   }
 
@@ -127,8 +187,8 @@ export default function TillPage() {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 520, margin: "48px auto" }}>
-          <h1>Open the till</h1>
-          <p className="lede">Log in with the account you registered your shop with, or a cashier account the owner added.</p>
+          <h1>Take a payment</h1>
+          <p className="lede">Log in to open your till.</p>
           <LoginButton big />
         </div>
       </main>
@@ -138,10 +198,10 @@ export default function TillPage() {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 520, margin: "48px auto" }}>
-          <h1>No shop yet</h1>
-          <p className="lede">Register your shop first. It takes one step.</p>
+          <h1>Set up your shop first</h1>
+          <p className="lede">It takes a minute: just give it a name.</p>
           <Link className="btn big block" href="/shops">
-            Register a shop
+            Set up my shop
           </Link>
         </div>
       </main>
@@ -152,7 +212,7 @@ export default function TillPage() {
     <main className="shell">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Till</p>
+          <p className="eyebrow">Take a payment</p>
           <h1>{selected?.name ?? "…"}</h1>
         </div>
         {mine.length > 1 && (
@@ -166,24 +226,129 @@ export default function TillPage() {
         )}
       </div>
 
-      <div className="row">
-        <section className="card stack till" style={{ flex: "1 1 360px" }} aria-label="Ring up a sale">
-          {!current ? (
-            <>
-              <div className="till-amount" aria-live="polite">
-                <span className="till-currency">$</span>
-                {amount || "0"}
-              </div>
-              <input className="field-input" placeholder="What's it for? (optional)" maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
-              <div className="keypad">
-                {KEYS.map((k) => (
-                  <button key={k} type="button" onClick={() => press(k)} aria-label={k === "⌫" ? "Delete" : k}>
-                    {k}
+      <div className="pos">
+        <section className="stack" aria-label="Products">
+          <div className="row-between">
+            <h2 style={{ fontSize: 19 }}>What are they buying?</h2>
+            <button type="button" className="btn small ghost" onClick={() => setEditing(!editing)}>
+              {editing ? "Done" : products.length ? "Edit products" : "Add products"}
+            </button>
+          </div>
+
+          {products.length > 0 && (
+            <div className="products">
+              {products.map((p, i) => (
+                <div key={p.id} className={`product t${i % 4}`}>
+                  <button type="button" className="product-main" disabled={Boolean(current)} onClick={() => add(p)}>
+                    <span className="product-name">{p.name}</span>
+                    <span className="product-price">${dollars(p.cents)}</span>
                   </button>
+                  {editing && (
+                    <button type="button" className="product-remove" aria-label={`Remove ${p.name}`} onClick={() => saveProducts(products.filter((x) => x.id !== p.id))}>
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(editing || products.length === 0) && (
+            <div className="card soft stack" style={{ padding: 18 }}>
+              <strong>{products.length === 0 ? "Add the things you sell, for one-tap checkout" : "Add a product"}</strong>
+              <div className="row" style={{ gap: 8 }}>
+                <input className="inline-input" placeholder="Name, e.g. Laces" maxLength={40} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                <span className="money-input" style={{ flex: "0 1 130px" }}>
+                  <input className="field-input" inputMode="decimal" placeholder="0.00" value={newPrice} onChange={(e) => setNewPrice(e.target.value.replace(/[^\d.]/g, ""))} />
+                </span>
+                <button type="button" className="btn" disabled={!newName.trim() || !toCents(newPrice)} onClick={addProduct}>
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="card stack" style={{ padding: 18 }}>
+            <strong>Or charge any amount</strong>
+            <div className="row" style={{ gap: 8 }}>
+              <span className="money-input" style={{ flex: "0 1 150px" }}>
+                <input
+                  className="field-input"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={custom}
+                  disabled={Boolean(current)}
+                  onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))}
+                  onKeyDown={(e) => e.key === "Enter" && addCustom()}
+                />
+              </span>
+              <input className="inline-input" placeholder="What for? (optional)" maxLength={40} value={note} disabled={Boolean(current)} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} />
+              <button type="button" className="btn ghost" disabled={!toCents(custom) || Boolean(current)} onClick={addCustom}>
+                Add
+              </button>
+            </div>
+          </div>
+
+          {history.length > 0 && (
+            <div className="card stack" style={{ padding: 18 }}>
+              <div className="row-between">
+                <strong>Paid on this device today</strong>
+                <Link href="/dashboard">All sales</Link>
+              </div>
+              <div className="lines">
+                {history.map((h) => (
+                  <Link key={h.orderId} href={`/receipt/${h.shopId}/${h.orderId}`} className="line sale-line">
+                    <span>
+                      {h.paidAt ? timeOf(h.paidAt) : ""} · {h.note || orderLabel(h.orderId)} {h.byAgent && <span className="tag agent">AI assistant</span>}
+                    </span>
+                    <span className="num">${money(h.amount)}</span>
+                  </Link>
                 ))}
               </div>
-              <button type="button" className="btn big block" disabled={!amount || Number(amount) <= 0 || creating || !selected?.active} onClick={charge}>
-                {creating ? "Starting…" : !selected?.active ? "Shop is paused" : `Charge ${amount ? `$${amount}` : ""}`}
+            </div>
+          )}
+        </section>
+
+        <section className="card ticket stack" aria-label="Current sale">
+          {!current ? (
+            <>
+              <div className="row-between">
+                <h2>Current sale</h2>
+                {cart.length > 0 && (
+                  <button type="button" className="link-btn" onClick={() => setCart([])}>
+                    Clear
+                  </button>
+                )}
+              </div>
+              {cart.length === 0 ? (
+                <p className="empty" style={{ padding: "28px 8px" }}>
+                  Tap a product or add an amount.
+                </p>
+              ) : (
+                <div className="lines">
+                  {cart.map((l) => (
+                    <div key={l.id} className="line ticket-line">
+                      <span className="ticket-name">{l.name}</span>
+                      <span className="qty">
+                        <button type="button" aria-label={`One less ${l.name}`} onClick={() => change(l.id, -1)}>
+                          −
+                        </button>
+                        <span>{l.qty}</span>
+                        <button type="button" aria-label={`One more ${l.name}`} onClick={() => change(l.id, 1)}>
+                          +
+                        </button>
+                      </span>
+                      <span className="num">${dollars(l.cents * l.qty)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="ticket-total">
+                <span>Total</span>
+                <strong>${dollars(totalCents)}</strong>
+              </div>
+              <button type="button" className="btn big block" disabled={totalCents <= 0 || creating || !selected?.active} onClick={charge}>
+                {creating ? "Getting the QR code ready…" : !selected?.active ? "Shop is paused" : totalCents > 0 ? `Charge $${dollars(totalCents)}` : "Charge"}
               </button>
             </>
           ) : paid ? (
@@ -191,31 +356,32 @@ export default function TillPage() {
               <div className="paid-mark">✓</div>
               <h2>Paid</h2>
               <div className="till-amount">${money(paid.amount)}</div>
-              <p className="lede">
-                {paid.note ? `${paid.note} · ` : ""}
-                {paid.byAgent ? "Paid by an AI agent" : "Paid by a customer"} {paid.payer ? `(${short(paid.payer)})` : ""}
+              <p className="fine">
+                {paid.byAgent ? "Paid by an AI assistant" : "Paid by a customer"}
+                {paid.note ? ` · ${paid.note}` : ""}
               </p>
               <div className="row" style={{ justifyContent: "center", gap: 16 }}>
                 <Link href={`/receipt/${paid.shopId}/${paid.orderId}`}>Receipt</Link>
                 {paid.tx && net.hasExplorer && (
                   <a href={txUrl(paid.tx)} target="_blank" rel="noreferrer">
-                    On the explorer
+                    Proof
                   </a>
                 )}
               </div>
               <button type="button" className="btn big block" onClick={newSale}>
-                New sale
+                Next customer
               </button>
             </div>
           ) : (
             <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
-              <p className="eyebrow">Scan to pay</p>
-              <div className="till-amount">${money(current.sale.amount)}</div>
-              {current.sale.note && <p className="lede">{current.sale.note}</p>}
+              <h2>Scan to pay</h2>
+              <div className="till-amount" style={{ fontSize: 44 }}>
+                ${money(current.sale.amount)}
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="qr" src={current.qr} alt="QR code to pay" width={280} height={280} />
+              <img className="qr" src={current.qr} alt="QR code to pay" width={260} height={260} />
               <p className="waiting">Waiting for payment…</p>
-              <div className="row" style={{ justifyContent: "center", gap: 12 }}>
+              <div className="row" style={{ justifyContent: "center", gap: 10 }}>
                 <button type="button" className="btn small ghost" onClick={() => void navigator.clipboard?.writeText(current.link)}>
                   Copy payment link
                 </button>
@@ -223,34 +389,13 @@ export default function TillPage() {
                   Cancel
                 </button>
               </div>
-              <p className="fine">Order {orderLabel(current.sale.orderId)} · the link works for 30 minutes</p>
+              <p className="fine">Order {orderLabel(current.sale.orderId)} · the code works for 30 minutes</p>
             </div>
           )}
           {error && (
             <div className="notice bad" role="alert">
-              <strong>Couldn&apos;t start the sale</strong>
+              <strong>Couldn&apos;t get the QR code ready</strong>
               <span>{error}</span>
-            </div>
-          )}
-        </section>
-
-        <section className="card stack" style={{ flex: "1 1 320px" }} aria-label="Today on this till">
-          <div className="row-between">
-            <h2>This session</h2>
-            <Link href="/dashboard">All sales</Link>
-          </div>
-          {history.length === 0 ? (
-            <p className="empty">Sales you take on this till appear here.</p>
-          ) : (
-            <div className="lines">
-              {history.map((s) => (
-                <Link key={s.orderId} href={`/receipt/${s.shopId}/${s.orderId}`} className="line sale-line">
-                  <span>
-                    {s.paidAt ? timeOf(s.paidAt) : ""} · {s.note || orderLabel(s.orderId)} {s.byAgent && <span className="tag">AI agent</span>}
-                  </span>
-                  <span className="num">${money(s.amount)}</span>
-                </Link>
-              ))}
             </div>
           )}
         </section>

@@ -212,195 +212,251 @@ export default function AgentsPage() {
     });
   }
 
+  const allowedNames = shops.filter((s) => allowed[s.id.toString()]).map((s) => s.name);
+
   const ruleFields = (
     <>
-            <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-              <label className="field">
-                <span>Weekly budget ($)</span>
-                <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Max per payment ($)</span>
-                <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Ask me above ($)</span>
-                <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
-              </label>
-              <label className="field">
-                <span>Key works for (days)</span>
-                <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
-              </label>
-            </div>
-            <div className="field">
-              <span>Shops it may pay (tick none to allow any registered shop)</span>
-              <div className="row" style={{ gap: 8 }}>
-                {shops.map((s) => (
-                  <label key={s.id.toString()} className="chip-check">
-                    <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
-                    {s.name} <span className="fine">#{s.id.toString()}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
+      <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+        <label className="field">
+          <span>Weekly spending limit</span>
+          <span className="money-input">
+            <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Most it can pay at once</span>
+          <span className="money-input">
+            <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Ask me before paying over</span>
+          <span className="money-input">
+            <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Card works for (days)</span>
+          <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+        </label>
+      </div>
+      <div className="field">
+        <span>
+          Where it can buy <span className="hint">(tick none to allow any shop on Till)</span>
+        </span>
+        <div className="row" style={{ gap: 8 }}>
+          {shops.map((s) => (
+            <label key={s.id.toString()} className="chip-check">
+              <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
+              {s.name}
+            </label>
+          ))}
+        </div>
+      </div>
     </>
+  );
+
+  const assistantField = (
+    <details className="more">
+      <summary>Which assistant{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? ": Till's demo shopping assistant" : ""}</summary>
+      <label className="field">
+        <span>
+          Assistant ID <span className="hint">(the address your AI assistant signs with)</span>
+        </span>
+        <input className="mono" value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
+      </label>
+    </details>
   );
 
   if (!isConnected) {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 560, margin: "48px auto" }}>
-          <h1>AI agents</h1>
-          <p className="lede">Give an AI agent money to buy with, inside rules it can&apos;t break. Log in to start.</p>
+          <h1>Your AI assistant</h1>
+          <p className="lede">Let an AI assistant restock for you, with a spending card that has limits you set. Log in to start.</p>
           <LoginButton big />
         </div>
       </main>
     );
   }
 
+  const spentPct = policy?.active && remaining !== undefined && policy.budgetPerPeriod > 0n ? Number((remaining * 100n) / policy.budgetPerPeriod) : 0;
+
   return (
     <main className="shell">
       <div className="page-head">
         <div>
-          <p className="eyebrow">AI agents</p>
-          <h1>Let an agent buy for you, safely</h1>
+          <p className="eyebrow">AI assistant</p>
+          <h1>{vault ? "Your assistant's spending card" : "Give your AI assistant a spending card"}</h1>
           <p className="lede">
-            Your agent gets a limited key, not your wallet. The vault enforces its budget, its allowed shops and its expiry on-chain, and asks you before any big payment.
+            Your assistant can buy from your suppliers with this card. It can never spend more than you allow, only at shops you pick, and big payments wait for your OK.
           </p>
         </div>
         {vault && (
-          <Link className="btn ghost" href="/agents/console">
-            Open agent console →
+          <Link className="btn" href="/agents/console">
+            Give it a task →
           </Link>
         )}
       </div>
 
       {!vault ? (
-        <section className="card stack" style={{ maxWidth: 640, marginTop: 24 }}>
-          <h2>Set up your AI agent</h2>
-          <p className="fine">
-            Choose how much it may spend and where. You can change any of this later, freeze it, or take the money back at any time.
-          </p>
-          <label className="field">
-            <span>Agent{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? " (Till's demo purchasing agent)" : ""}</span>
-            <input value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
-          </label>
+        <section className="card stack" style={{ maxWidth: 680 }}>
+          <h2>Set the limits</h2>
           {ruleFields}
           <label className="field">
-            <span>Money to start with ($){myBalance !== undefined ? ` · you have $${money(myBalance)}` : ""}</span>
-            <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+            <span>
+              Put on the card now <span className="hint">{myBalance !== undefined ? `(you have $${money(myBalance)})` : ""}</span>
+            </span>
+            <span className="money-input">
+              <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+            </span>
           </label>
+          {assistantField}
           <button type="button" className="btn big block" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
-            {busy === "setup" ? "Setting up…" : "Set up agent"}
+            {busy === "setup" ? "Creating the card…" : "Create spending card"}
           </button>
+          <p className="fine" style={{ textAlign: "center" }}>
+            You can change the limits, pause the card or take the money back at any time.
+          </p>
         </section>
       ) : (
-        <div className="row" style={{ marginTop: 24 }}>
-          <section className="card stack" style={{ flex: "1 1 340px" }} aria-label="Vault">
-            <div className="row-between">
-              <h2>Vault</h2>
-              <span className={`status-pill ${frozen ? "warn" : "good"}`}>{frozen ? "Frozen" : "Active"}</span>
-            </div>
-            <div style={{ fontSize: 40, fontWeight: 700 }}>${balance !== undefined ? money(balance) : "…"}</div>
-            <p className="fine">
-              {net.hasExplorer ? (
-                <a href={addressUrl(vault)} target="_blank" rel="noreferrer">
-                  {short(vault)}
-                </a>
-              ) : (
-                short(vault)
-              )}{" "}
-              · money your agents may spend
-            </p>
-            <div className="row" style={{ gap: 8 }}>
-              <input className="inline-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
-              <button
-                type="button"
-                className="btn small"
-                disabled={Boolean(busy) || !fund}
-                onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
-              >
-                {busy === "fund" ? "Adding…" : "Add money"}
-              </button>
-              <button
-                type="button"
-                className="btn small ghost"
-                disabled={Boolean(busy) || !fund || !address}
-                onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
-              >
-                {busy === "withdraw" ? "Taking out…" : "Take out"}
-              </button>
-            </div>
-            <button
-              type="button"
-              className={`btn block ${frozen ? "" : "warn"}`}
-              disabled={Boolean(busy)}
-              onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
-            >
-              {busy === "freeze" ? "Saving…" : frozen ? "Unfreeze vault" : "Freeze vault: stop every agent now"}
-            </button>
-
-            <h2 style={{ marginTop: 8 }}>Waiting for your approval</h2>
-            {pending.length === 0 ? (
-              <p className="fine">Nothing waiting. Payments above your approval limit appear here.</p>
-            ) : (
-              pending.map(({ id, r }) => (
-                <div key={id.toString()} className="shop-row">
-                  <div className="row-between">
-                    <span>
-                      <strong>${money(r!.amount)}</strong> to {shops.find((s) => s.id === r!.shopId)?.name ?? `shop #${r!.shopId}`} · {orderLabel(r!.orderId)}
-                    </span>
-                    <span style={{ display: "flex", gap: 8 }}>
-                      <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => void send(`ok-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "approve", args: [id] }))}>
-                        {busy === `ok-${id}` ? "Paying…" : "Approve"}
-                      </button>
-                      <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => void send(`no-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "reject", args: [id] }))}>
-                        Reject
-                      </button>
-                    </span>
-                  </div>
-                  <p className="fine">Requested by agent {short(r!.agent)}</p>
+        <div className="row">
+          <section className="stack" style={{ flex: "1 1 360px" }} aria-label="Spending card">
+            <div className={`spend-card${frozen ? " frozen" : ""}`}>
+              <div className="row-between">
+                <span className="label">{frozen ? "Paused: your assistant can't pay" : "Left to spend this week"}</span>
+                <span className="label">Till</span>
+              </div>
+              <div className="big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</div>
+              {policy?.active && (
+                <div className="progress" aria-hidden="true">
+                  <span style={{ width: `${spentPct}%` }} />
                 </div>
-              ))
-            )}
-          </section>
-
-          <section className="card stack" style={{ flex: "1.3 1 420px" }} aria-label="Agent rules">
-            <h2>Agent rules</h2>
-            <p className="fine">These boxes show the rules saved in your vault. Change any of them and click Update rules.</p>
-            <label className="field">
-              <span>Agent address{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? " (Till's demo purchasing agent)" : ""}</span>
-              <input value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
-            </label>
-            {policy?.active ? (
-              <div className="notice good" role="status">
-                <strong>
-                  Key active · ${remaining !== undefined ? money(remaining) : "…"} of ${money(policy.budgetPerPeriod)} left this week
-                </strong>
+              )}
+              <div className="meta">
+                <span>On the card: ${balance !== undefined ? money(balance) : "…"}</span>
                 <span>
-                  Up to ${money(policy.maxPerPayment)} a payment · you approve anything over ${money(policy.approvalAbove)} · {policy.anyShop ? "any shop" : "listed shops only"} · works until{" "}
-                  {new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US")}
+                  {policy?.active ? `Works until ${new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "No assistant yet"}
                 </span>
               </div>
-            ) : (
-              agent && <p className="fine">This agent has no key yet. Set its rules and give it one.</p>
-            )}
-            {ruleFields}
-            <div className="row" style={{ gap: 8 }}>
-              <button type="button" className="btn big" style={{ flex: 1 }} disabled={!agent || Boolean(busy)} onClick={saveRules}>
-                {busy === "rules" ? "Saving…" : policy?.active ? "Update rules" : "Give agent a key"}
-              </button>
-              {policy?.active && agent && (
-                <button type="button" className="btn big ghost" disabled={Boolean(busy)} onClick={() => void send("revoke", () => w({ address: vault, abi: agentVaultAbi, functionName: "revokeAgent", args: [agent] }))}>
-                  {busy === "revoke" ? "Revoking…" : "Revoke key"}
+            </div>
+
+            <div className="card stack">
+              <div className="row" style={{ gap: 8 }}>
+                <span className="money-input" style={{ flex: "1 1 120px" }}>
+                  <input className="field-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={Boolean(busy) || !fund}
+                  onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
+                >
+                  {busy === "fund" ? "Adding…" : "Add money"}
                 </button>
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={Boolean(busy) || !fund || !address}
+                  onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
+                >
+                  {busy === "withdraw" ? "Taking back…" : "Take back"}
+                </button>
+              </div>
+              <button
+                type="button"
+                className={`btn block ${frozen ? "" : "warn"}`}
+                disabled={Boolean(busy)}
+                onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
+              >
+                {busy === "freeze" ? "Saving…" : frozen ? "Unpause the card" : "Pause the card now"}
+              </button>
+              <p className="fine">
+                Card{" "}
+                {net.hasExplorer ? (
+                  <a href={addressUrl(vault)} target="_blank" rel="noreferrer">
+                    {short(vault)}
+                  </a>
+                ) : (
+                  short(vault)
+                )}{" "}
+                · only you can add money, take it back or change the rules.
+              </p>
+            </div>
+
+            <div className="card stack">
+              <h2>Waiting for your OK</h2>
+              {pending.length === 0 ? (
+                <p className="fine">Nothing waiting. Payments over your limit show up here.</p>
+              ) : (
+                pending.map(({ id, r }) => (
+                  <div key={id.toString()} className="shop-row">
+                    <div className="row-between">
+                      <span>
+                        <strong>${money(r!.amount)}</strong> to {shops.find((s) => s.id === r!.shopId)?.name ?? `shop #${r!.shopId}`}
+                        <span className="fine"> · {orderLabel(r!.orderId)}</span>
+                      </span>
+                      <span style={{ display: "flex", gap: 8 }}>
+                        <button type="button" className="btn small" disabled={Boolean(busy)} onClick={() => void send(`ok-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "approve", args: [id] }))}>
+                          {busy === `ok-${id}` ? "Paying…" : "Approve"}
+                        </button>
+                        <button type="button" className="btn small ghost" disabled={Boolean(busy)} onClick={() => void send(`no-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: "reject", args: [id] }))}>
+                          Decline
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                ))
               )}
             </div>
+          </section>
+
+          <section className="card stack" style={{ flex: "1.2 1 420px" }} aria-label="Limits">
+            <h2>Limits</h2>
+            {policy?.active ? (
+              <div className="rule-list">
+                <div>
+                  <span>Each week</span>
+                  <strong>${money(policy.budgetPerPeriod)}</strong>
+                </div>
+                <div>
+                  <span>Most at once</span>
+                  <strong>${money(policy.maxPerPayment)}</strong>
+                </div>
+                <div>
+                  <span>Asks you over</span>
+                  <strong>${money(policy.approvalAbove)}</strong>
+                </div>
+                <div>
+                  <span>Where</span>
+                  <strong style={{ fontSize: 15 }}>{policy.anyShop ? "Any shop" : allowedNames.join(", ") || "Picked shops"}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="notice warn">Your assistant can&apos;t use this card yet. Set its limits below.</p>
+            )}
+            <details className="more" open={!policy?.active}>
+              <summary>Change the limits</summary>
+              <div className="stack">
+                {ruleFields}
+                {assistantField}
+                <div className="row" style={{ gap: 8 }}>
+                  <button type="button" className="btn big" style={{ flex: 1 }} disabled={!agent || Boolean(busy)} onClick={saveRules}>
+                    {busy === "rules" ? "Saving…" : policy?.active ? "Save limits" : "Turn on the card"}
+                  </button>
+                  {policy?.active && agent && (
+                    <button type="button" className="btn big danger" disabled={Boolean(busy)} onClick={() => void send("revoke", () => w({ address: vault, abi: agentVaultAbi, functionName: "revokeAgent", args: [agent] }))}>
+                      {busy === "revoke" ? "Stopping…" : "Stop this assistant"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </details>
           </section>
         </div>
       )}
       {error && (
-        <div className="notice bad" role="alert" style={{ marginTop: 16 }}>
+        <div className="notice bad" role="alert">
           <strong>That didn&apos;t work</strong>
           <span>{error}</span>
         </div>
