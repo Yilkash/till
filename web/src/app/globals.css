@@ -342,3 +342,22 @@ table.sales tr.refunded td { color: var(--warn); }
 .account-menu button { all: unset; cursor: pointer; white-space: nowrap; align-items: center; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--text); font-size: 14px; }
 .account-menu button:hover, .account-menu button:focus-visible { background: var(--line); }
 .account-who { margin: 6px 12px 8px; font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+
+/* Privy login box, styled to match Till */
+.privy-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 26px; color: var(--text); letter-spacing: -0.02em; }
+.privy-brand .brand-mark { width: 34px; height: 34px; border-radius: 9px; }
+#privy-dialog, #privy-modal-content {
+  --privy-border-radius-sm: 10px;
+  --privy-border-radius-md: 12px;
+  --privy-border-radius-mdlg: 14px;
+  --privy-border-radius-lg: 20px;
+  --privy-color-background: #15171c;
+  --privy-color-background-2: #1c1f26;
+  --privy-color-foreground: #f4f4f4;
+  --privy-color-foreground-3: #9aa0ab;
+  --privy-color-border-default: #2f3440;
+  --privy-color-accent: #0257ff;
+  font-family: var(--font-body);
+}
+#privy-modal-content { border: 1px solid #2f3440; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); }
+#privy-modal-content h3 { font-family: var(--font-display); letter-spacing: -0.01em; }

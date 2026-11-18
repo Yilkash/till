@@ -31,10 +31,13 @@ export function Providers({ children }: { children: ReactNode }) {
       config={{
         loginMethods: ["google", "email", "wallet"],
         appearance: {
-          theme: "dark",
+          theme: "#15171c",
           accentColor: "#0257FF",
-          landingHeader: "Log in to Till",
+          logo: "/till-logo.svg",
+          landingHeader: "Log in or create an account",
+          loginMessage: "Take and make payments in digital dollars. Nothing to install, no fees.",
           showWalletLoginFirst: false,
+          walletChainType: "ethereum-only",
           walletList: ["metamask", "rabby_wallet", "detected_wallets"],
         },
         // People who log in with Google or email get a wallet automatically, and Till's own buttons
