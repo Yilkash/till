@@ -486,3 +486,8 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
   .nav { gap: 18px; overflow-x: auto; scrollbar-width: none; }
 }
 @media (max-width: 380px) { .nav { gap: 12px; } .nav a { font-size: 12px; } }
+/* The hero fills the first screen; "How it works" starts below it. */
+@media (min-width: 761px) {
+  .landing-hero { min-height: calc(100vh - 97px); padding-top: 24px; padding-bottom: 72px; }
+  .how-section { padding-top: 56px; }
+}
