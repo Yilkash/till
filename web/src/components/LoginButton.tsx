@@ -1,6 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "wagmi";
 import { short } from "@/lib/money";
@@ -27,6 +28,8 @@ export function EnsureTillWallet() {
 export function LoginButton({ label = "Log in", big = false }: { label?: string; big?: boolean }) {
   const { ready, authenticated, login, logout, user } = usePrivy();
   const { address } = useAccount();
+  const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -84,7 +87,10 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              void logout();
+              // Back to the home page, except a customer in the middle of paying stays on the payment page.
+              void logout().then(() => {
+                if (!pathname.startsWith("/pay/")) router.push("/");
+              });
             }}
           >
             Log out
