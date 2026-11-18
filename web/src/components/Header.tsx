@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePrivy } from "@privy-io/react-auth";
 import { useAccount } from "wagmi";
 import { networks } from "@/lib/env";
 import { LoginButton } from "./LoginButton";
-import { LogoMark } from "./Logo";
 import { useNetwork } from "@/lib/network";
 
 const links = [
@@ -18,6 +18,8 @@ const links = [
 
 export function Header() {
   const pathname = usePathname();
+  // The menu is for shop owners: it only appears once you are logged in.
+  const { authenticated } = usePrivy();
   const { isConnected, chainId } = useAccount();
   const { net, select, switchingTo, switchError } = useNetwork();
   const wrongNetwork = isConnected && chainId !== net.chain.id && !switchingTo;
@@ -28,8 +30,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <span className="brand">
-            <LogoMark />
-            <span className="brand-name">Till</span>
+            <span className="brand-name">Till<span className="brand-dot">.</span></span>
           </span>
           {/* Shop staff open receipts to refund, so they can connect here. */}
           {pathname.startsWith("/receipt/") && (
@@ -47,9 +48,9 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <Link href="/" className="brand">
-            <LogoMark />
-            <span className="brand-name">Till</span>
+            <span className="brand-name">Till<span className="brand-dot">.</span></span>
           </Link>
+          {authenticated && (
           <nav className="nav" aria-label="Main">
             {links.map((l) => {
               const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
@@ -60,6 +61,7 @@ export function Header() {
               );
             })}
           </nav>
+          )}
           <div className="topbar-end">
             {networks.length > 1 && (
               <div className="net-switch" role="radiogroup" aria-label="Network">

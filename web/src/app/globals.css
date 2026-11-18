@@ -525,3 +525,8 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .note.n3 { top: 210px; left: -8px; right: auto; bottom: auto; }
 .note.n2 { top: auto; bottom: 12px; right: 0; left: auto; }
 @media (max-width: 760px) { .note.n3 { top: 190px; left: 0; } .note.n2 { bottom: 8px; } }
+
+/* Wordmark logo: just "Till." */
+.brand-name { font-size: 26px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+.brand-dot { color: var(--accent); }
+.device-brand .brand-dot { color: #0257ff; }
