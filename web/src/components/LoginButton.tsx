@@ -25,7 +25,7 @@ export function EnsureTillWallet() {
 }
 
 /** Log in with Google, email or a wallet. Logged in: who you are, your wallet address, log out. */
-export function LoginButton({ label = "Log in", big = false }: { label?: string; big?: boolean }) {
+export function LoginButton({ label = "Log in", big = false, variant }: { label?: string; big?: boolean; variant?: "text" }) {
   const { ready, authenticated, login, logout, user } = usePrivy();
   const { address } = useAccount();
   const router = useRouter();
@@ -64,6 +64,13 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
           </span>
         )}
       </span>
+    );
+  }
+  if (!authenticated && variant === "text") {
+    return (
+      <button type="button" className="link-btn nav-signin" onClick={() => login()}>
+        {label}
+      </button>
     );
   }
   if (!authenticated) {

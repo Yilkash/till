@@ -105,12 +105,12 @@ export default function Home() {
           <li><span className="process-symbol"><FeatureIcon kind="check" /></span><h3>Hear the chime</h3><p>“Paid” appears, with a receipt.<br />You’re ready for the next sale.</p></li>
         </ol>
       </section>
-      <section className="how-section" aria-labelledby="safe-heading">
+      <section className="how-section" id="safety" aria-labelledby="safe-heading">
         <div className="section-heading"><h2 id="safe-heading">Safe for people and AI agents</h2></div>
         <div className="trust-grid">
           <div><span className="process-symbol"><FeatureIcon kind="shield" /></span><h3>The price is locked</h3><p>The amount is set when you ring it up. Nobody can change it on the way to the customer.</p></div>
           <div><span className="process-symbol"><FeatureIcon kind="check" /></span><h3>Only to your shop</h3><p>Money can only reach the account you registered, never an address someone types in.</p></div>
-          <div className="ai"><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>AI that can&apos;t overspend</h3><p>Your AI agent shops with a spending card: a weekly limit, your chosen suppliers, and big payments wait for your OK. Scam invoices get stopped.</p><Link href="/agents">Meet the AI agent →</Link></div>
+          <div className="ai" id="ai"><span className="process-symbol"><FeatureIcon kind="scan" /></span><h3>AI that can&apos;t overspend</h3><p>Your AI agent shops with a spending card: a weekly limit, your chosen suppliers, and big payments wait for your OK. Scam invoices get stopped.</p><Link href="/agents">Meet the AI agent →</Link></div>
         </div>
       </section>
       <footer className="landing-footer"><span>Simple payments. More possibilities.</span><Link href="/till">Open your till <span aria-hidden="true">→</span></Link></footer>

@@ -8,6 +8,12 @@ import { networks } from "@/lib/env";
 import { LoginButton } from "./LoginButton";
 import { useNetwork } from "@/lib/network";
 
+// Logged out: a short tour of the home page. Logged in: the app.
+const tour = [
+  { href: "/#how", label: "How it works" },
+  { href: "/#ai", label: "AI agents" },
+  { href: "/#safety", label: "Safety" },
+];
 const links = [
   { href: "/", label: "Home" },
   { href: "/till", label: "Take a payment" },
@@ -30,6 +36,7 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <span className="brand">
+            <span className="brand-mark-t" aria-hidden="true">T</span>
             <span className="brand-name">Till<span className="brand-dot">.</span></span>
           </span>
           {/* Shop staff open receipts to refund, so they can connect here. */}
@@ -48,10 +55,20 @@ export function Header() {
       <header className="topbar">
         <div className="shell">
           <Link href="/" className="brand">
+            <span className="brand-mark-t" aria-hidden="true">T</span>
             <span className="brand-name">Till<span className="brand-dot">.</span></span>
           </Link>
+          {!authenticated && (
+            <nav className="nav pill" aria-label="About Till">
+              {tour.map((l) => (
+                <a key={l.href} href={l.href}>
+                  {l.label}
+                </a>
+              ))}
+            </nav>
+          )}
           {authenticated && (
-          <nav className="nav" aria-label="Main">
+          <nav className="nav pill" aria-label="Main">
             {links.map((l) => {
               const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
               return (
@@ -81,7 +98,14 @@ export function Header() {
                 ))}
               </div>
             )}
-            <LoginButton />
+            {authenticated ? (
+              <LoginButton />
+            ) : (
+              <>
+                <LoginButton variant="text" label="Sign in" />
+                <LoginButton label="Get started" />
+              </>
+            )}
           </div>
         </div>
       </header>

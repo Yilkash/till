@@ -530,3 +530,23 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .brand-name { font-size: 26px; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
 .brand-dot { color: var(--accent); }
 .device-brand .brand-dot { color: #0257ff; }
+
+/* Header, 10kobo-style layout: letter mark + wordmark, pill menu in the middle, sign in + get started on the right. */
+.brand { gap: 10px; }
+.brand-mark-t { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 800; font-size: 21px; letter-spacing: -0.04em; line-height: 1; }
+.brand-name { font-size: 28px; }
+.nav.pill { flex: 0 1 auto; margin: 0 auto; gap: 2px; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 1px 2px rgba(28, 27, 25, 0.04); }
+.nav.pill a { padding: 9px 16px; border-radius: 999px; color: var(--text-2); font-size: 15px; font-weight: 600; }
+.nav.pill a::after { display: none; }
+.nav.pill a:hover { color: var(--text); background: var(--surface-2); }
+.nav.pill a[aria-current="page"] { color: var(--text); background: var(--surface-2); box-shadow: none; }
+.topbar-end { margin-left: 0; gap: 18px; }
+.nav-signin { color: var(--text); font-weight: 700; font-size: 15px; }
+.topbar .shell { gap: 16px 24px; }
+@media (max-width: 760px) {
+  .nav.pill { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  .nav.pill a { padding: 8px 10px; font-size: 13px; }
+  .nav-signin { display: none; }
+  .brand-name { font-size: 24px; }
+}
+@media (max-width: 760px) { .topbar-end { margin-left: auto; } }
