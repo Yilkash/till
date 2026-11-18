@@ -4,7 +4,7 @@ import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRES
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { isAddress, parseUnits, type Address } from "viem";
+import { formatUnits, isAddress, parseUnits, type Address } from "viem";
 import { useAccount, useConfig, useReadContract, useReadContracts } from "wagmi";
 import { waitForTransactionReceipt, writeContract } from "wagmi/actions";
 import { explain } from "@/lib/errors";
@@ -85,6 +85,31 @@ export default function AgentsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Which shops this agent may pay, as saved in the vault.
+  const allowedReads = useReadContracts({
+    contracts:
+      vault && agent
+        ? shops.map((s) => ({ address: vault, abi: agentVaultAbi, functionName: "allowedShop" as const, args: [agent, s.id] as const, chainId: net.chain.id }))
+        : [],
+    query: { enabled: Boolean(vault && agent && shops.length) },
+  });
+
+  // Fill the form with the rules saved on-chain, once per agent (and again after each save),
+  // so the boxes show what the vault enforces rather than defaults.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!agent || !policy || !allowedReads.data) return;
+    const key = `${agent}:${policy.validUntil}:${policy.budgetPerPeriod}:${policy.maxPerPayment}:${policy.approvalAbove}:${allowedReads.data.map((r) => String(r.result)).join()}`;
+    if (key === loadedFor) return;
+    setLoadedFor(key);
+    if (!policy.active) return;
+    setBudget(formatUnits(policy.budgetPerPeriod, 6));
+    setCap(formatUnits(policy.maxPerPayment, 6));
+    setApproveAbove(formatUnits(policy.approvalAbove, 6));
+    setDays(String(Math.max(1, Math.ceil((Number(policy.validUntil) - Date.now() / 1000) / DAY))));
+    setAllowed(Object.fromEntries(shops.map((s, i) => [s.id.toString(), allowedReads.data![i]?.result === true])));
+  }, [agent, policy, allowedReads.data, shops, loadedFor]);
+
   async function send(label: string, write: () => Promise<`0x${string}`>) {
     setBusy(label);
     setError(null);
@@ -94,6 +119,7 @@ export default function AgentsPage() {
       void vaults.refetch();
       void state.refetch();
       void requests.refetch();
+      void allowedReads.refetch();
     } catch (e) {
       setError(explain(e));
     } finally {
@@ -235,6 +261,7 @@ export default function AgentsPage() {
 
           <section className="card stack" style={{ flex: "1.3 1 420px" }} aria-label="Agent rules">
             <h2>Agent rules</h2>
+            <p className="fine">These boxes show the rules saved in your vault. Change any of them and click Update rules.</p>
             <label className="field">
               <span>Agent address{demoAgent.data && agent?.toLowerCase() === demoAgent.data.toLowerCase() ? " (Till's demo purchasing agent)" : ""}</span>
               <input value={agentInput} onChange={(e) => setAgentInput(e.target.value.trim())} placeholder="0x…" />
