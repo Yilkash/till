@@ -491,3 +491,37 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
   .landing-hero { min-height: calc(100vh - 97px); padding-top: 24px; padding-bottom: 72px; }
   .how-section { padding-top: 56px; }
 }
+
+/* Hero animation: a scanning line over the QR, and notes that pop in one after another. */
+.device-qr { overflow: hidden; border-radius: 12px; }
+.scan-line { position: absolute; left: 6px; right: 6px; top: 8px; height: 3px; border-radius: 3px; background: #2674ff; box-shadow: 0 0 14px 4px rgba(38, 116, 255, 0.45); animation: scan 2.4s ease-in-out infinite; }
+@keyframes scan { 0%, 100% { transform: translateY(0); opacity: 0.2; } 10%, 90% { opacity: 1; } 50% { transform: translateY(156px); } }
+.device-qr i { animation: corners 2.4s ease-in-out infinite; }
+@keyframes corners { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.float-notes { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.note { position: absolute; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 9px 14px 9px 9px; border-radius: 999px; background: #fff; box-shadow: 0 10px 30px rgba(28, 46, 94, 0.14); font-size: 14px; font-weight: 600; color: #1c2442; opacity: 0; animation: note 9s ease-in-out infinite; }
+.note strong { font-weight: 800; }
+.note b { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.note b.ok { background: #12a150; }
+.note b.ai { background: #0257ff; }
+.note b.stop { background: #d93b3b; }
+.note.n1 { top: 70px; left: 0; animation-delay: 0s; }
+.note.n2 { top: 230px; right: 0; animation-delay: 3s; }
+.note.n3 { bottom: 60px; left: 6%; animation-delay: 6s; }
+@keyframes note { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 5%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-6px); } }
+@media (max-width: 760px) { .note { font-size: 12px; } .note.n2 { top: 200px; } }
+@media (prefers-reduced-motion: reduce) {
+  .scan-line, .device-qr i { animation: none; }
+  .note { animation: none; opacity: 1; }
+  .note.n3 { display: none; }
+}
+.login-wait { position: relative; display: inline-flex; flex-direction: column; gap: 8px; }
+.login-wait.big { width: 100%; max-width: 420px; }
+.login-wait .btn[aria-busy="true"] { cursor: progress; }
+.login-hint { font-size: 13px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 12px; padding: 8px 12px; max-width: 320px; }
+.topbar .login-hint { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; z-index: 50; }
+/* Keep the notes off the QR code: top-left, middle-left, bottom-right. */
+.note.n1 { top: 36px; left: 0; right: auto; bottom: auto; }
+.note.n3 { top: 210px; left: -8px; right: auto; bottom: auto; }
+.note.n2 { top: auto; bottom: 12px; right: 0; left: auto; }
+@media (max-width: 760px) { .note.n3 { top: 190px; left: 0; } .note.n2 { bottom: 8px; } }

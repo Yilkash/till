@@ -32,6 +32,12 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const t = setTimeout(() => setSlow(true), 10_000);
+    return () => clearTimeout(t);
+  }, [ready]);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,10 +50,18 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
   }, [open]);
 
   if (!ready) {
+    // Never a dead grey button: say what's happening, and what to do if it takes too long.
     return (
-      <button type="button" className={`btn ${big ? "big block" : "small"}`} disabled aria-label="Loading sign in">
-        {big ? label : "Log in"}
-      </button>
+      <span className={big ? "login-wait big" : "login-wait"}>
+        <button type="button" className={`btn ${big ? "big block" : "small"}`} aria-busy="true" onClick={() => setSlow(true)}>
+          {big ? label : "Log in"}
+        </button>
+        {slow && (
+          <span className="login-hint" role="status">
+            Login is still loading. Refresh the page, or try a private window (some browser extensions block it).
+          </span>
+        )}
+      </span>
     );
   }
   if (!authenticated) {

@@ -88,10 +88,9 @@ export default function Home() {
     <main className="shell landing">
       <section className="landing-hero">
         <div className="hero-copy">
-          <span className="intro-pill"><FeatureIcon kind="shield" /> No fees for your customers</span>
           <h1>Get paid in<br /><em>digital dollars.</em></h1>
           <h2>No card machine needed.</h2>
-          <p className="hero-description">Type the amount, show a QR code, and get paid in seconds.</p>
+          <p className="hero-description">Type the amount, show a QR code, and get paid in seconds. Your <strong>AI assistant</strong> can restock for you too, with a spending card you control.</p>
           <div className="hero-actions">
             {ready && authenticated ? <Link className="btn big" href="/shops">Set up my shop <span aria-hidden="true">→</span></Link> : <LoginButton big label="Get started, it’s free →" />}
           </div>
