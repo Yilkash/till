@@ -4,7 +4,7 @@ import { parseAbi, type Address } from "viem";
 export const tillAevum = {
   registry: "0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993" as Address,
   till: "0xFa2480926aB9532fFa22978def76a075065fEb7B" as Address,
-  vaultFactory: "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0" as Address,
+  vaultFactory: "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78" as Address,
   deployBlock: 3407380n,
 } as const;
 
@@ -61,6 +61,7 @@ export const agentVaultAbi = parseAbi([
   "function frozen() view returns (bool)",
   "function policyOf(address agent) view returns (Policy)",
   "function allowedShop(address agent, uint256 shopId) view returns (bool)",
+  "function shopsOf(address agent) view returns (uint256[])",
   "function remainingBudget(address agent) view returns (uint256)",
   "function request(uint256 requestId) view returns (Request)",
   "function requestCount() view returns (uint256)",
@@ -96,7 +97,9 @@ export const agentVaultAbi = parseAbi([
 
 /** ABI of contracts/src/AgentVaultFactory.sol. */
 export const agentVaultFactoryAbi = parseAbi([
+  "struct Policy { bool active; bool anyShop; uint64 validUntil; uint64 periodSeconds; uint128 maxPerPayment; uint128 budgetPerPeriod; uint128 approvalAbove; }",
   "function createVault() returns (address vault)",
+  "function createVaultWithAgent(address agent, Policy policy, uint256[] shops, uint256 amount, uint256 deadline, uint8 v, bytes32 r, bytes32 s) returns (address vault)",
   "function vaultsOf(address owner) view returns (address[])",
   "event VaultCreated(address indexed owner, address vault)",
 ]);
