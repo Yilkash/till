@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
-import { networks, repoUrl } from "@/lib/env";
-import { GitHubIcon } from "./Icons";
+import { networks } from "@/lib/env";
 import { LoginButton } from "./LoginButton";
 import { useNetwork } from "@/lib/network";
 
@@ -60,10 +59,6 @@ export function Header() {
             })}
           </nav>
           <div className="topbar-end">
-            <a className="gh-link" href={repoUrl} target="_blank" rel="noreferrer" title="Source code on GitHub">
-              <GitHubIcon />
-              <span>GitHub</span>
-            </a>
             {networks.length > 1 && (
               <div className="net-switch" role="radiogroup" aria-label="Network">
                 {networks.map((n) => (

@@ -56,7 +56,7 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
   }
 
   const email = user?.google?.email ?? user?.email?.address;
-  const who = user?.google?.name?.split(" ")[0] ?? (email ? email.split("@")[0] : address ? short(address) : "Account");
+  const who = email ?? (address ? short(address) : "Account");
 
   return (
     <div className="account" ref={box}>
@@ -65,7 +65,6 @@ export function LoginButton({ label = "Log in", big = false }: { label?: string;
       </button>
       {open && (
         <div className="account-menu" role="menu">
-          {email && <p className="account-who">{email}</p>}
           {address && (
             <button
               type="button"
