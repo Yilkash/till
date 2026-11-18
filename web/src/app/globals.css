@@ -338,6 +338,7 @@ table.sales tr.refunded td { color: var(--warn); }
 
 /* Account menu */
 .account { position: relative; }
-.account-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; z-index: 50; }
-.account-menu button { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--text); font-size: 14px; }
+.account-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 260px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; z-index: 50; }
+.account-menu button { all: unset; cursor: pointer; white-space: nowrap; align-items: center; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--text); font-size: 14px; }
 .account-menu button:hover, .account-menu button:focus-visible { background: var(--line); }
+.account-who { margin: 6px 12px 8px; font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--line); padding-bottom: 10px; }

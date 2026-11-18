@@ -5,23 +5,20 @@ import { WagmiProvider } from "@privy-io/wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { GasHelper } from "@/components/GasHelper";
-import { EnsureTillWallet, preferredWallet } from "@/components/LoginButton";
+import { EnsureTillWallet } from "@/components/LoginButton";
 import { defaultNetwork, networks } from "@/lib/env";
 import { NetworkProvider } from "@/lib/network";
 import { wagmiConfig } from "@/lib/wagmi";
 
 /**
- * Which wallet the app uses. Someone who logged in with Google or email uses their Till wallet,
- * even if MetaMask is also connected in this browser, unless they picked another one in the menu.
- * Someone who logged in with a wallet uses that wallet.
+ * One login, one wallet. Logged in with Google or email: your Till wallet only, even if MetaMask is
+ * also connected in this browser. Logged in with a wallet: that wallet only.
  */
 function chooseWallet({ wallets, user }: { wallets: ConnectedWallet[]; user: User | null }) {
-  const picked = preferredWallet();
-  const chosen = picked && wallets.find((w) => w.address.toLowerCase() === picked);
-  if (chosen) return chosen;
-  const social = Boolean(user?.google || user?.email);
-  const till = wallets.find((w) => w.walletClientType === "privy");
-  return (social && till) || wallets[0];
+  if (!user) return undefined;
+  if (user.google || user.email) return wallets.find((w) => w.walletClientType === "privy");
+  const own = user.wallet?.address.toLowerCase();
+  return wallets.find((w) => w.address.toLowerCase() === own);
 }
 
 const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
