@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginButton } from "@/components/LoginButton";
 import { tillAbi, txUrl } from "@aevum-kit/aevum";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -127,7 +128,8 @@ export default function TillPage() {
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 520, margin: "48px auto" }}>
           <h1>Open the till</h1>
-          <p className="lede">Connect the wallet you registered your shop with (or a cashier device the owner added).</p>
+          <p className="lede">Log in with the account you registered your shop with, or a cashier account the owner added.</p>
+          <LoginButton big />
         </div>
       </main>
     );

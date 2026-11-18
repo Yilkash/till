@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginButton } from "@/components/LoginButton";
 import { txUrl } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -79,7 +80,8 @@ export default function DashboardPage() {
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 520, margin: "48px auto" }}>
           <h1>Sales</h1>
-          <p className="lede">Connect the wallet you run your shop with.</p>
+          <p className="lede">Log in with the account you run your shop with.</p>
+          <LoginButton big />
         </div>
       </main>
     );

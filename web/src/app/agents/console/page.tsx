@@ -101,7 +101,7 @@ export default function AgentConsole() {
 
       {!address || !vault ? (
         <section className="card stack" style={{ maxWidth: 560, marginTop: 24 }}>
-          <p>{!address ? "Connect your wallet first." : "Create a vault and give the agent a key on the AI agents page first."}</p>
+          <p>{!address ? "Log in first." : "Create a vault and give the agent a key on the AI agents page first."}</p>
           <Link className="btn" href="/agents">
             Go to AI agents
           </Link>

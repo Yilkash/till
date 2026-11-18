@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, tillRegistryAbi } from "@aevum-kit/aevum";
 import Link from "next/link";
 import { useState } from "react";
@@ -63,10 +64,14 @@ export default function ShopsPage() {
             <span>Shop name</span>
             <input value={name} maxLength={60} placeholder="Mama Put Kitchen" onChange={(e) => setName(e.target.value)} />
           </label>
-          <p className="fine">Money goes to the wallet you're connected with{address ? ` (${short(address)})` : ""}. You can change it later.</p>
-          <button type="button" className="btn big block" disabled={!onChain || !name.trim() || Boolean(busy)} onClick={register}>
-            {!isConnected ? "Connect your wallet first" : busy === "register" ? "Registering…" : "Register shop"}
-          </button>
+          <p className="fine">Money goes to your Till wallet{address ? ` (${short(address)})` : ""}. You can change it later.</p>
+          {!isConnected ? (
+            <LoginButton big label="Log in to register" />
+          ) : (
+            <button type="button" className="btn big block" disabled={!onChain || !name.trim() || Boolean(busy)} onClick={register}>
+              {busy === "register" ? "Registering…" : "Register shop"}
+            </button>
+          )}
           {error && (
             <div className="notice bad" role="alert">
               <strong>That didn&apos;t work</strong>
@@ -78,7 +83,7 @@ export default function ShopsPage() {
         <section className="card stack" style={{ flex: "1.3 1 420px" }} aria-label="Your shops">
           <h2>Shops you can run</h2>
           {mine.length === 0 ? (
-            <p className="empty">{isConnected ? "No shops yet. Register one to start taking payments." : "Connect your wallet to see your shops."}</p>
+            <p className="empty">{isConnected ? "No shops yet. Register one to start taking payments." : "Log in to see your shops."}</p>
           ) : (
             mine.map((s) => (
               <div key={s.id.toString()} className="shop-row">

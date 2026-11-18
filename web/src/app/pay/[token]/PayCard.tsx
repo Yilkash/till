@@ -1,12 +1,12 @@
 "use client";
 
 import { authorizationWindow, checkoutTypedData, erc20Abi, tillAbi, tillRegistryAbi, TUSD8_ADDRESS, txUrl } from "@aevum-kit/aevum";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { useState } from "react";
 import type { Hash, Hex } from "viem";
 import { useAccount, useConfig, useReadContract } from "wagmi";
 import { readContract, signTypedData, waitForTransactionReceipt } from "wagmi/actions";
+import { LoginButton } from "@/components/LoginButton";
 import { explain } from "@/lib/errors";
 import { money } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
@@ -107,8 +107,8 @@ export function PayCard({ order, token }: { order: Order; token: string }) {
           </div>
         ) : !isConnected ? (
           <div className="stack" style={{ alignItems: "center" }}>
-            <ConnectButton label="Connect wallet to pay" />
-            <p className="fine">No fees. You only approve the payment in your wallet.</p>
+            <LoginButton big label="Log in to pay" />
+            <p className="fine">Use Google, email or your own wallet. No fees.</p>
           </div>
         ) : !onChain ? (
           <button type="button" className="btn big block" onClick={() => net && select(net.key)}>

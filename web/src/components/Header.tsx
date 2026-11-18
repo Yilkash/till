@@ -1,11 +1,11 @@
 "use client";
 
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAccount } from "wagmi";
 import { networks, repoUrl } from "@/lib/env";
 import { GitHubIcon } from "./Icons";
+import { LoginButton } from "./LoginButton";
 import { useNetwork } from "@/lib/network";
 
 const links = [
@@ -33,7 +33,7 @@ export function Header() {
           {/* Shop staff open receipts to refund, so they can connect here. */}
           {pathname.startsWith("/receipt/") && (
             <div className="topbar-end">
-              <ConnectButton chainStatus="none" showBalance={false} accountStatus="avatar" />
+              <LoginButton />
             </div>
           )}
         </div>
@@ -82,7 +82,7 @@ export function Header() {
                 ))}
               </div>
             )}
-            <ConnectButton chainStatus="icon" showBalance={false} accountStatus="address" />
+            <LoginButton />
           </div>
         </div>
       </header>
@@ -90,8 +90,7 @@ export function Header() {
         <div className="banner info" role="status">
           <div className="shell">
             <span>
-              Confirm the switch to <strong>{switchingTo.chain.name}</strong> in your wallet. If no window opened, click the wallet icon in your
-              browser toolbar.
+              Switching to <strong>{switchingTo.chain.name}</strong>. If you use MetaMask, confirm it there.
             </span>
           </div>
         </div>

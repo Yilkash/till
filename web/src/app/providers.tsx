@@ -1,34 +1,45 @@
 "use client";
 
-import "@rainbow-me/rainbowkit/styles.css";
-import { RainbowKitProvider, darkTheme } from "@rainbow-me/rainbowkit";
+import { PrivyProvider } from "@privy-io/react-auth";
+import { WagmiProvider } from "@privy-io/wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { WagmiProvider } from "wagmi";
-import { NetworkProvider, useNetwork } from "@/lib/network";
+import { GasHelper } from "@/components/GasHelper";
+import { defaultNetwork, networks } from "@/lib/env";
+import { NetworkProvider } from "@/lib/network";
 import { wagmiConfig } from "@/lib/wagmi";
 
-const theme = darkTheme({ accentColor: "#0257FF", borderRadius: "medium" });
-
-/** Connect the wallet straight to the network picked in the header, not always the first one. */
-function RainbowKit({ children }: { children: ReactNode }) {
-  const { net } = useNetwork();
-  return (
-    <RainbowKitProvider initialChain={net.chain} locale="en-US" theme={theme} appInfo={{ appName: "Till" }}>
-      {children}
-    </RainbowKitProvider>
-  );
-}
+const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   return (
-    <WagmiProvider config={wagmiConfig}>
+    <PrivyProvider
+      appId={privyAppId}
+      config={{
+        loginMethods: ["google", "email", "wallet"],
+        appearance: {
+          theme: "dark",
+          accentColor: "#0257FF",
+          landingHeader: "Log in to Till",
+          showWalletLoginFirst: false,
+          walletList: ["metamask", "rabby_wallet", "detected_wallets"],
+        },
+        // People who log in with Google or email get a wallet automatically, and Till's own buttons
+        // replace the wallet's pop-ups: one tap on "Pay" or "Register" is the confirmation.
+        embeddedWallets: { ethereum: { createOnLogin: "users-without-wallets" }, showWalletUIs: false },
+        defaultChain: defaultNetwork.chain,
+        supportedChains: networks.map((n) => n.chain),
+      }}
+    >
       <QueryClientProvider client={queryClient}>
-        <NetworkProvider>
-          <RainbowKit>{children}</RainbowKit>
-        </NetworkProvider>
+        <WagmiProvider config={wagmiConfig}>
+          <NetworkProvider>
+            <GasHelper />
+            {children}
+          </NetworkProvider>
+        </WagmiProvider>
       </QueryClientProvider>
-    </WagmiProvider>
+    </PrivyProvider>
   );
 }

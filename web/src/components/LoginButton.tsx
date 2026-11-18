@@ -1,0 +1,76 @@
+"use client";
+
+import { usePrivy } from "@privy-io/react-auth";
+import { useEffect, useRef, useState } from "react";
+import { useAccount } from "wagmi";
+import { short } from "@/lib/money";
+
+/** Log in with Google, email or a wallet. Logged in: who you are, your address, and log out. */
+export function LoginButton({ label = "Log in", big = false }: { label?: string; big?: boolean }) {
+  const { ready, authenticated, login, logout, user } = usePrivy();
+  const { address } = useAccount();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  if (!ready) {
+    return (
+      <button type="button" className={`btn ${big ? "big block" : "small"}`} disabled>
+        …
+      </button>
+    );
+  }
+  if (!authenticated) {
+    return (
+      <button type="button" className={`btn ${big ? "big block" : "small"}`} onClick={() => login()}>
+        {label}
+      </button>
+    );
+  }
+
+  const who = user?.google?.email ?? user?.email?.address ?? (address ? short(address) : "Logged in");
+  return (
+    <div className="account" ref={box}>
+      <button type="button" className="btn small ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {who} ▾
+      </button>
+      {open && (
+        <div className="account-menu" role="menu">
+          {address && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                void navigator.clipboard?.writeText(address);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              }}
+            >
+              <span className="fine">Your wallet</span>
+              <span>{copied ? "Copied" : short(address)}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              void logout();
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

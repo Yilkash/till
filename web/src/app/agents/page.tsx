@@ -1,5 +1,6 @@
 "use client";
 
+import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -152,7 +153,8 @@ export default function AgentsPage() {
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 560, margin: "48px auto" }}>
           <h1>AI agents</h1>
-          <p className="lede">Give an AI agent money to buy with, inside rules it can&apos;t break. Connect your wallet to start.</p>
+          <p className="lede">Give an AI agent money to buy with, inside rules it can&apos;t break. Log in to start.</p>
+          <LoginButton big />
         </div>
       </main>
     );
