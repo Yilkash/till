@@ -1,6 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
+import { ArrowDownLeft, ArrowUpRight, Bot, ChartLine, ScanLine, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -36,12 +37,11 @@ export default function Home() {
   }
 
   if (loggedIn && selected) {
-    const ico = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
     const actions = [
-      { href: "/till", title: "Checkout", sub: "Ring up a sale", icon: <svg {...ico}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2z" /></svg> },
-      { href: "/dashboard", title: "Sales", sub: "Payments and refunds", icon: <svg {...ico}><path d="M4 19h16M7 15l4-4 3 3 5-6" /></svg> },
-      { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <svg {...ico}><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9 13h.01M15 13h.01" /></svg> },
-      { href: "/shops", title: "My shop", sub: "Cashiers and settings", icon: <svg {...ico}><path d="M4 9.5 5.5 4h13L20 9.5V20H4zM10 20v-4h4v4" /></svg> },
+      { href: "/till", title: "Checkout", sub: "Ring up a sale", icon: <ScanLine size={18} aria-hidden /> },
+      { href: "/dashboard", title: "Sales", sub: "Payments and refunds", icon: <ChartLine size={18} aria-hidden /> },
+      { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <Bot size={18} aria-hidden /> },
+      { href: "/shops", title: "My shop", sub: "Cashiers and settings", icon: <Store size={18} aria-hidden /> },
     ];
     return (
       <main className="shell">
@@ -93,7 +93,7 @@ export default function Home() {
             <div className="activity">
               {rows.slice(0, 6).map((r) => (
                 <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="activity-row">
-                  <span className="activity-icon" aria-hidden="true">{r.kind === "refunded" ? "↗" : "↙"}</span>
+                  <span className={`activity-icon ${r.kind === "refunded" ? "" : r.byAgent ? "ai" : "in"}`} aria-hidden="true">{r.kind === "refunded" ? <ArrowUpRight size={16} /> : r.byAgent ? <Bot size={16} /> : <ArrowDownLeft size={16} />}</span>
                   <span className="activity-text">
                     <strong>{r.kind === "refunded" ? "Refund" : r.byAgent ? "AI agent paid" : "Customer paid"}</strong>
                     <span>

@@ -3,6 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowDownToLine, ArrowUpFromLine, Bot, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -294,7 +295,7 @@ export default function AgentsPage() {
         </div>
         {vault && (
           <Link className="btn" href="/agents/console">
-            Give it a task →
+            <Bot size={18} aria-hidden /> Give it a task
           </Link>
         )}
       </div>
@@ -352,7 +353,7 @@ export default function AgentsPage() {
                   disabled={Boolean(busy) || !fund}
                   onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
                 >
-                  {busy === "fund" ? "Adding…" : "Add money"}
+                  <ArrowDownToLine size={16} aria-hidden /> {busy === "fund" ? "Adding…" : "Add money"}
                 </button>
                 <button
                   type="button"
@@ -360,7 +361,7 @@ export default function AgentsPage() {
                   disabled={Boolean(busy) || !fund || !address}
                   onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
                 >
-                  {busy === "withdraw" ? "Taking back…" : "Take back"}
+                  <ArrowUpFromLine size={16} aria-hidden /> {busy === "withdraw" ? "Taking back…" : "Take back"}
                 </button>
               </div>
               <button
@@ -369,7 +370,7 @@ export default function AgentsPage() {
                 disabled={Boolean(busy)}
                 onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
               >
-                {busy === "freeze" ? "Saving…" : frozen ? "Unpause the card" : "Pause the card now"}
+                {frozen ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />} {busy === "freeze" ? "Saving…" : frozen ? "Unpause the card" : "Pause the card now"}
               </button>
               <p className="fine">
                 Card{" "}

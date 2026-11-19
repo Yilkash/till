@@ -1,8 +1,9 @@
 "use client";
 
 import { agentVaultFactoryAbi, txUrl } from "@aevum-kit/aevum";
+import { Check, Hourglass, ShieldX, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Address } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 import { useNetwork } from "@/lib/network";
@@ -11,11 +12,11 @@ import { useShops } from "@/lib/shops";
 type Step = { title: string; status: "done" | "blocked" | "waiting" | "failed"; detail: string };
 type Result = { steps: Step[]; outcome: string; tx?: `0x${string}`; shopId?: string; orderId?: string; requestId?: string; error?: string };
 
-const ICON: Record<Step["status"], { mark: string; cls: string }> = {
-  done: { mark: "✓", cls: "ok" },
-  waiting: { mark: "…", cls: "warn" },
-  blocked: { mark: "✕", cls: "bad" },
-  failed: { mark: "!", cls: "bad" },
+const ICON: Record<Step["status"], { mark: ReactNode; cls: string }> = {
+  done: { mark: <Check size={16} strokeWidth={2.5} />, cls: "ok" },
+  waiting: { mark: <Hourglass size={15} strokeWidth={2.2} />, cls: "warn" },
+  blocked: { mark: <ShieldX size={16} strokeWidth={2.2} />, cls: "bad" },
+  failed: { mark: <X size={16} strokeWidth={2.5} />, cls: "bad" },
 };
 
 const HEADLINE: Record<string, { text: string; cls: string }> = {

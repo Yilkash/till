@@ -661,3 +661,29 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .new-form { grid-column: span 2; background: #fff; border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 .new-form .field-input { padding: 9px 12px; font-size: 15px; }
 @media (max-width: 520px) { .new-form { grid-column: 1 / -1; } }
+.side-wallet svg { color: var(--text-faint); }
+.activity-icon.in { background: var(--good-bg); color: var(--good); }
+.activity-icon.ai { background: var(--accent-soft); color: var(--accent); }
+.action-icon { color: var(--text); }
+
+/* ---------- calm style for every page inside the app ---------- */
+.app-main .stat { background: #fff !important; border: 1px solid #e9e6df; }
+.app-main .stat span { color: var(--text-muted); font-weight: 500; }
+.app-main .product { background: #fff; border: 1px solid #e9e6df; }
+.app-main .product-main:hover { box-shadow: none; background: #faf9f6; border-radius: 20px; }
+.app-main .product-price { color: var(--accent); }
+.app-main .card.soft { background: #fff; border: 1px solid #e9e6df; }
+.app-main .ticket-total { border-top-color: #e9e6df; }
+.app-main .qty { background: #f1f0ec; }
+.app-main .spend-card { background: linear-gradient(150deg, #1c1b19 0%, #2d2b27 100%); box-shadow: 0 14px 30px rgba(28, 27, 25, 0.18); }
+.app-main .spend-card.frozen { background: linear-gradient(150deg, #8a8781, #a8a59f); }
+.app-main .spend-card .progress { background: rgba(255, 255, 255, 0.18); }
+.app-main .spend-card .progress > span { background: #7aa5ff; }
+.app-main .rule-list div { background: #f5f4f1; }
+.app-main .btn.warn { background: #fff; border-color: #e9e6df; color: var(--text); }
+.app-main .btn.warn:hover { background: #f5f4f1; }
+.app-main .notice.good { background: #f3faf6; }
+.app-main .chip { width: 30px; height: 30px; }
+.app-main table.sales th { font-weight: 500; }
+.app-main .tag.agent { background: var(--accent-soft); }
+.btn svg { flex: 0 0 auto; }
