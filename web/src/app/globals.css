@@ -746,3 +746,4 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .brand-dot { color: var(--ink); }
 .money-big, .stat strong, .till-amount, .ticket-total strong { font-weight: 700; letter-spacing: -0.03em; }
 .product-price { color: var(--ink) !important; }
+.page-head.no-rule { border-bottom: 0; padding-bottom: 0; }

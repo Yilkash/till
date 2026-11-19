@@ -362,7 +362,7 @@ export default function AgentsPage() {
 
   return (
     <main className="shell">
-      <div className="page-head">
+      <div className="page-head no-rule">
         <div>
           <p className="eyebrow">AI agent</p>
           <h1>{vault ? "Your agent's spending card" : "Give your AI agent a spending card"}</h1>
@@ -377,9 +377,6 @@ export default function AgentsPage() {
               <BadgeCheck size={16} aria-hidden /> Verified agent #{identity.data.agentId} · ERC-8004
             </a>
           )}
-          <p className="lede">
-            Your agent can buy from your suppliers with this card. It can never spend more than you allow, only at shops you pick, and big payments wait for your OK.
-          </p>
         </div>
         {vault && (
           <Link className="btn" href="/agents/console">
