@@ -12,13 +12,8 @@ import { money, timeOf } from "@/lib/money";
 import { useSales } from "@/lib/sales";
 import { useSelectedShop, useShops } from "@/lib/shops";
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
 export default function Home() {
-  const { ready, authenticated, user } = usePrivy();
+  const { ready, authenticated } = usePrivy();
   const { mine, isLoading } = useShops();
   const { selected } = useSelectedShop(mine);
   const { sold, refunded, count, rows, fromAgents } = useSales(selected);
@@ -41,7 +36,6 @@ export default function Home() {
   }
 
   if (loggedIn && selected) {
-    const first = user?.google?.name?.split(" ")[0] ?? user?.email?.address?.split("@")[0];
     const ico = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
     const actions = [
       { href: "/till", title: "Take a payment", sub: "Show a QR code", icon: <svg {...ico}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2z" /></svg> },
@@ -51,10 +45,7 @@ export default function Home() {
     ];
     return (
       <main className="shell">
-        <h1>
-          {greeting()}
-          {first ? `, ${first}` : ""}
-        </h1>
+        <h1 className="visually-hidden">Home</h1>
 
         <section className="card flush">
           <div className="money-main">

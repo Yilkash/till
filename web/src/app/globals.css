@@ -651,3 +651,4 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .shop-item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid #ecebe6; }
 .shop-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .app-main details.more { border-top: 0; padding-top: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
