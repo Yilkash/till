@@ -88,7 +88,7 @@ export default function AgentsPage() {
   const pending = (requests.data ?? []).map((r, i) => ({ id: BigInt(i), r: r.result as Req | undefined })).filter((x) => x.r?.status === 1);
 
   const [budget, setBudget] = useState("5");
-  const [cap, setCap] = useState("2");
+  const [cap, setCap] = useState("");
   const [approveAbove, setApproveAbove] = useState("1");
   const [days, setDays] = useState("30");
   // "ongoing": weekly budget. "once": one purchase at one shop, up to one amount, for a few hours.
@@ -137,7 +137,7 @@ export default function AgentsPage() {
     }
     setMode("ongoing");
     setBudget(formatUnits(policy.budgetPerPeriod, 6));
-    setCap(formatUnits(policy.maxPerPayment, 6));
+    setCap(policy.maxPerPayment === policy.budgetPerPeriod ? "" : formatUnits(policy.maxPerPayment, 6));
     setApproveAbove(formatUnits(policy.approvalAbove, 6));
     setDays(String(Math.max(1, Math.ceil((Number(policy.validUntil) - Date.now() / 1000) / DAY))));
     setAllowed(Object.fromEntries(shops.map((s, i) => [s.id.toString(), allowedReads.data![i]?.result === true])));
@@ -189,7 +189,7 @@ export default function AgentsPage() {
       anyShop: shopIds.length === 0,
       validUntil: BigInt(Math.floor(Date.now() / 1000) + Number(days || "30") * DAY),
       periodSeconds: BigInt(7 * DAY),
-      maxPerPayment: parseUnits(cap || "0", 6),
+      maxPerPayment: parseUnits(cap || budget || "0", 6),
       budgetPerPeriod: parseUnits(budget || "0", 6),
       approvalAbove: parseUnits(approveAbove || "0", 6),
     };
@@ -251,87 +251,81 @@ export default function AgentsPage() {
 
   const allowedNames = shops.filter((s) => allowed[s.id.toString()]).map((s) => s.name);
 
+  const shopChoice = mode === "once" ? onceShop || "" : Object.entries(allowed).find(([, on]) => on)?.[0] ?? "any";
+  function pickShop(v: string) {
+    if (mode === "once") setOnceShop(v === "any" ? "" : v);
+    else setAllowed(v === "any" ? {} : { [v]: true });
+  }
+
   const ruleFields = (
-    <>
-      <div className="segmented" role="radiogroup" aria-label="Card type">
-        <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
-          Ongoing card
-          <span>Weekly budget</span>
-        </button>
-        <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
-          One-time card
-          <span>One purchase, then done</span>
-        </button>
-      </div>
-      {mode === "once" ? (
-        <>
-          <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
-            <label className="field">
-              <span>Up to</span>
-              <span className="money-input">
-                <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
-              </span>
-            </label>
-            <label className="field">
-              <span>Works for (hours)</span>
-              <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
-            </label>
-          </div>
-          <div className="field">
-            <span>At this shop only</span>
-            <div className="row" style={{ gap: 8 }}>
-              {shops.map((x) => (
-                <label key={x.id.toString()} className="chip-check">
-                  <input type="radio" name="once-shop" checked={onceShop === x.id.toString()} onChange={() => setOnceShop(x.id.toString())} />
-                  {x.name}
-                </label>
-              ))}
-            </div>
-          </div>
-          <p className="fine">Your agent can spend up to this amount at this shop, once. When it&apos;s spent or the time runs out, the card stops working. Enforced on-chain.</p>
-        </>
-      ) : (
-      <>
-      <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
-        <label className="field">
-          <span>Weekly spending limit</span>
-          <span className="money-input">
-            <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
-          </span>
-        </label>
-        <label className="field">
-          <span>Most it can pay at once</span>
-          <span className="money-input">
-            <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
-          </span>
-        </label>
-        <label className="field">
-          <span>Ask me before paying over</span>
-          <span className="money-input">
-            <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
-          </span>
-        </label>
-        <label className="field">
-          <span>Card works for (days)</span>
-          <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
-        </label>
-      </div>
-      <div className="field">
-        <span>
-          Where it can buy <span className="hint">(tick none to allow any shop on Till)</span>
-        </span>
-        <div className="row" style={{ gap: 8 }}>
-          {shops.map((s) => (
-            <label key={s.id.toString()} className="chip-check">
-              <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
-              {s.name}
-            </label>
+    <div className="sentence-form">
+      <p className="sentence">
+        My agent can spend up to{" "}
+        <span className="money-inline">
+          <input
+            aria-label="Amount"
+            inputMode="decimal"
+            value={mode === "once" ? onceAmount : budget}
+            onChange={(e) => (mode === "once" ? setOnceAmount : setBudget)(e.target.value.replace(/[^\d.]/g, ""))}
+          />
+        </span>{" "}
+        {mode === "once" ? (
+          <>
+            once, within{" "}
+            <input className="num-inline" aria-label="Hours" inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} /> hours,
+          </>
+        ) : (
+          "a week,"
+        )}{" "}
+        only at{" "}
+        <select className="select-inline" aria-label="Shop" value={shopChoice} onChange={(e) => pickShop(e.target.value)}>
+          {mode === "once" ? <option value="">pick a shop</option> : <option value="any">any shop on Till</option>}
+          {shops.map((x) => (
+            <option key={x.id.toString()} value={x.id.toString()}>
+              {x.name}
+            </option>
           ))}
+        </select>
+        {mode === "once" ? (
+          "."
+        ) : (
+          <>
+            {" "}and must ask me first for any bill over{" "}
+            <span className="nowrap">
+              <span className="money-inline">
+                <input aria-label="Ask me above" inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value.replace(/[^\d.]/g, ""))} />
+              </span>
+              .
+            </span>
+          </>
+        )}
+      </p>
+      <details className="more">
+        <summary>More options</summary>
+        <div className="stack" style={{ gap: 14 }}>
+          <label className="check-line">
+            <input type="checkbox" checked={mode === "once"} onChange={(e) => setMode(e.target.checked ? "once" : "ongoing")} />
+            One purchase only: the card stops after it&apos;s used once
+          </label>
+          {mode !== "once" && (
+            <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
+              <label className="field">
+                <span>
+                  Most for a single bill <span className="hint">(blank = same as the weekly limit)</span>
+                </span>
+                <span className="money-input">
+                  <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value.replace(/[^\d.]/g, ""))} />
+                </span>
+              </label>
+              <label className="field">
+                <span>Card works for (days)</span>
+                <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} />
+              </label>
+            </div>
+          )}
         </div>
-      </div>
-      </>
-      )}
-    </>
+      </details>
+    </div>
   );
 
   const agentField = (
