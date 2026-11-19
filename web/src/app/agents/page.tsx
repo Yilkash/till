@@ -3,7 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Bot, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Sparkles, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -380,7 +380,7 @@ export default function AgentsPage() {
         </div>
         {vault && (
           <Link className="btn" href="/agents/console">
-            <Bot size={18} aria-hidden /> Give it a task
+            <Sparkles size={18} aria-hidden /> Give it a task
           </Link>
         )}
       </div>
