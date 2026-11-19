@@ -823,3 +823,10 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
   .ac-actions .btn svg { display: none; }
   .money-row { grid-template-columns: 1fr 1fr; }
 }
+
+/* AI agent page: main buttons and the budget bar use the card's blue so everything matches. */
+.agent-page .btn:not(.ghost):not(.danger) { background: linear-gradient(135deg, #2d4275, #34508a); color: #fff; }
+.agent-page .btn:not(.ghost):not(.danger):hover { background: #24345e; color: #fff; }
+.agent-page .ac-balance .progress > span { background: #34508a; }
+.agent-page .chip-check:has(input:checked) { border-color: #2d4275; color: #2d4275; background: #eef2fb; }
+.agent-page .segmented button[aria-checked="true"] { border-color: #2d4275; background: #eef2fb; color: #24345e; }

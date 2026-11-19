@@ -364,7 +364,7 @@ export default function AgentsPage() {
   const spentPct = policy?.active && remaining !== undefined && policy.budgetPerPeriod > 0n ? Number((remaining * 100n) / policy.budgetPerPeriod) : 0;
 
   return (
-    <main className="shell">
+    <main className="shell agent-page">
       <div className="page-head no-rule">
         <div>
           <p className="eyebrow">AI agent</p>
