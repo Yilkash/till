@@ -559,3 +559,19 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .nav.pill a[aria-current="page"], .nav.pill a[aria-current="page"]:hover { background: transparent; color: var(--accent); font-weight: 700; }
 .topbar .account > .btn.ghost { border: 0; background: transparent; box-shadow: none; padding-inline: 4px; font-weight: 700; }
 .topbar .account > .btn.ghost:hover { background: transparent; color: var(--accent); }
+
+/* My shop */
+.setup-card { padding: 32px; }
+.setup-card.first { max-width: 920px; margin: 16px auto 0; width: 100%; }
+.setup-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr); gap: 40px; align-items: center; }
+@media (max-width: 760px) { .setup-grid { grid-template-columns: 1fr; gap: 24px; } .setup-card { padding: 22px; } }
+.setup-preview { display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--surface-2); border-radius: 22px; padding: 24px; }
+.mini-pay { width: 100%; max-width: 260px; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: var(--shadow); text-align: center; }
+.mini-pay strong { font-size: 19px; font-weight: 800; overflow-wrap: anywhere; }
+.mini-amount { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; margin: 4px 0 8px; }
+.mini-btn { width: 100%; background: var(--accent); color: #fff; border-radius: 12px; padding: 10px; font-weight: 700; font-size: 14px; }
+.shop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+.shop-card { display: flex; flex-direction: column; gap: 16px; }
+.shop-card-top { display: flex; align-items: center; gap: 14px; }
+.shop-card-top .shop-avatar { width: 52px; height: 52px; border-radius: 16px; font-size: 22px; flex: 0 0 auto; }
+.shop-card-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
