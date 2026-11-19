@@ -3,7 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Bot, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Sparkles, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -14,6 +14,7 @@ import { money, orderLabel, short } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
 import { useMyVault } from "@/lib/vault";
 import { useShops } from "@/lib/shops";
+import { StepFlow } from "@/components/StepFlow";
 
 const DAY = 86_400;
 /** A one-time card's budget period: longer than any expiry, so the budget never refills. */
@@ -251,47 +252,34 @@ export default function AgentsPage() {
 
   const allowedNames = shops.filter((s) => allowed[s.id.toString()]).map((s) => s.name);
 
-  const ruleFields = (
-    <>
-      <div className="segmented" role="radiogroup" aria-label="Card type">
-        <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
-          Ongoing card
-          <span>Weekly budget</span>
-        </button>
-        <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
-          One-time card
-          <span>One purchase, then done</span>
-        </button>
+  const typeField = (
+    <div className="segmented" role="radiogroup" aria-label="Card type">
+      <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
+        Ongoing card
+        <span>Weekly budget</span>
+      </button>
+      <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
+        One-time card
+        <span>One purchase, then done</span>
+      </button>
+    </div>
+  );
+
+  const limitsField =
+    mode === "once" ? (
+      <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+        <label className="field">
+          <span>Up to</span>
+          <span className="money-input">
+            <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+          </span>
+        </label>
+        <label className="field">
+          <span>Works for (hours)</span>
+          <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
+        </label>
       </div>
-      {mode === "once" ? (
-        <>
-          <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
-            <label className="field">
-              <span>Up to</span>
-              <span className="money-input">
-                <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
-              </span>
-            </label>
-            <label className="field">
-              <span>Works for (hours)</span>
-              <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
-            </label>
-          </div>
-          <div className="field">
-            <span>At this shop only</span>
-            <div className="row" style={{ gap: 8 }}>
-              {shops.map((x) => (
-                <label key={x.id.toString()} className="chip-check">
-                  <input type="radio" name="once-shop" checked={onceShop === x.id.toString()} onChange={() => setOnceShop(x.id.toString())} />
-                  {x.name}
-                </label>
-              ))}
-            </div>
-          </div>
-          <p className="fine">Your agent can spend up to this amount at this shop, once. When it&apos;s spent or the time runs out, the card stops working. Enforced on-chain.</p>
-        </>
-      ) : (
-      <>
+    ) : (
       <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
         <label className="field">
           <span>Weekly spending limit</span>
@@ -316,21 +304,43 @@ export default function AgentsPage() {
           <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
         </label>
       </div>
+    );
+
+  const shopsField =
+    mode === "once" ? (
+      <div className="field">
+        <span>At this shop only</span>
+        <div className="row" style={{ gap: 8 }}>
+          {shops.map((x) => (
+            <label key={x.id.toString()} className="chip-check">
+              <input type="radio" name="once-shop" checked={onceShop === x.id.toString()} onChange={() => setOnceShop(x.id.toString())} />
+              {x.name}
+            </label>
+          ))}
+        </div>
+        <p className="fine">Your agent can spend up to the amount at this shop, once. When it&apos;s spent or the time runs out, the card stops working. Enforced on-chain.</p>
+      </div>
+    ) : (
       <div className="field">
         <span>
           Where it can buy <span className="hint">(tick none to allow any shop on Till)</span>
         </span>
         <div className="row" style={{ gap: 8 }}>
-          {shops.map((s) => (
-            <label key={s.id.toString()} className="chip-check">
-              <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
-              {s.name}
+          {shops.map((x) => (
+            <label key={x.id.toString()} className="chip-check">
+              <input type="checkbox" checked={Boolean(allowed[x.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [x.id.toString()]: e.target.checked })} />
+              {x.name}
             </label>
           ))}
         </div>
       </div>
-      </>
-      )}
+    );
+
+  const ruleFields = (
+    <>
+      {typeField}
+      {limitsField}
+      {shopsField}
     </>
   );
 
@@ -380,31 +390,53 @@ export default function AgentsPage() {
         </div>
         {vault && (
           <Link className="btn" href="/agents/console">
-            <Bot size={18} aria-hidden /> Give it a task
+            <Sparkles size={18} aria-hidden /> Give it a task
           </Link>
         )}
       </div>
 
       {!vault ? (
-        <section className="card stack" style={{ maxWidth: 680 }}>
-          <h2>Set the limits</h2>
-          {ruleFields}
-          <label className="field">
-            <span>
-              Put on the card now <span className="hint">{myBalance !== undefined ? `(you have $${money(myBalance)})` : ""}</span>
-            </span>
-            <span className="money-input">
-              <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
-            </span>
-          </label>
-          {agentField}
-          <button type="button" className="btn big block" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
-            {busy === "setup" ? "Creating the card…" : "Create spending card"}
-          </button>
-          <p className="fine" style={{ textAlign: "center" }}>
-            You can change the limits, pause the card or take the money back at any time.
-          </p>
-        </section>
+        <StepFlow
+          busy={busy === "setup"}
+          busyLabel="Creating the card…"
+          finishLabel="Create spending card"
+          canFinish={onChain && Boolean(agent) && Boolean(net.vaultFactory)}
+          onFinish={setUp}
+          steps={[
+            { title: "What kind of card?", body: typeField },
+            {
+              title: mode === "once" ? "How much, and for how long?" : "Set the limits",
+              body: limitsField,
+              check: () => {
+                if (mode === "once") return Number(onceAmount) > 0 ? null : "Enter how much the agent can spend.";
+                if (!(Number(budget) > 0) || !(Number(cap) > 0)) return "Enter a weekly limit and a most-at-once amount.";
+                return Number(cap) > Number(budget) ? "The most at once can't be more than the weekly limit." : null;
+              },
+            },
+            {
+              title: mode === "once" ? "Which shop?" : "Where can it buy?",
+              body: shopsField,
+              check: () => (mode === "once" && !onceShop ? "Pick the shop for the one-time card." : null),
+            },
+            {
+              title: "Add money and create",
+              body: (
+                <div className="stack" style={{ gap: 14 }}>
+                  <label className="field">
+                    <span>
+                      Put on the card now <span className="hint">{myBalance !== undefined ? `(you have $${money(myBalance)})` : ""}</span>
+                    </span>
+                    <span className="money-input">
+                      <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+                    </span>
+                  </label>
+                  {agentField}
+                  <p className="fine">You can change the limits, pause the card or take the money back at any time.</p>
+                </div>
+              ),
+            },
+          ]}
+        />
       ) : (
         <div className="row">
           <section className="stack" style={{ flex: "1 1 360px" }} aria-label="Spending card">

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
-import { Bot, ChartLine, Copy, LayoutDashboard, LogOut, ScanLine, Store } from "lucide-react";
+import { ChartLine, Copy, LayoutDashboard, LogOut, ScanLine, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -15,7 +15,7 @@ const NAV = [
   { href: "/", label: "Dashboard", icon: <LayoutDashboard size={19} strokeWidth={1.8} aria-hidden /> },
   { href: "/till", label: "Checkout", icon: <ScanLine size={19} strokeWidth={1.8} aria-hidden /> },
   { href: "/dashboard", label: "Sales", icon: <ChartLine size={19} strokeWidth={1.8} aria-hidden /> },
-  { href: "/agents", label: "AI agent", icon: <Bot size={19} strokeWidth={1.8} aria-hidden /> },
+  { href: "/agents", label: "AI agent", icon: <Sparkles size={19} strokeWidth={1.8} aria-hidden /> },
   { href: "/shops", label: "My shop", icon: <Store size={19} strokeWidth={1.8} aria-hidden /> },
 ];
 

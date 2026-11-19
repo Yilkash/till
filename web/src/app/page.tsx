@@ -1,7 +1,7 @@
 "use client";
 
 import { usePrivy } from "@privy-io/react-auth";
-import { ArrowDownLeft, ArrowUpRight, Bot, ChartLine, ScanLine, Store } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChartLine, ScanLine, Sparkles, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -40,7 +40,7 @@ export default function Home() {
     const actions = [
       { href: "/till", title: "Checkout", sub: "Ring up a sale", icon: <ScanLine size={18} aria-hidden /> },
       { href: "/dashboard", title: "Sales", sub: "Payments and refunds", icon: <ChartLine size={18} aria-hidden /> },
-      { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <Bot size={18} aria-hidden /> },
+      { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <Sparkles size={18} aria-hidden /> },
       { href: "/shops", title: "My shop", sub: "Cashiers and settings", icon: <Store size={18} aria-hidden /> },
     ];
     return (
@@ -93,7 +93,7 @@ export default function Home() {
             <div className="activity">
               {rows.slice(0, 6).map((r) => (
                 <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="activity-row">
-                  <span className={`activity-icon ${r.kind === "refunded" ? "" : r.byAgent ? "ai" : "in"}`} aria-hidden="true">{r.kind === "refunded" ? <ArrowUpRight size={16} /> : r.byAgent ? <Bot size={16} /> : <ArrowDownLeft size={16} />}</span>
+                  <span className={`activity-icon ${r.kind === "refunded" ? "" : r.byAgent ? "ai" : "in"}`} aria-hidden="true">{r.kind === "refunded" ? <ArrowUpRight size={16} /> : r.byAgent ? <Sparkles size={16} /> : <ArrowDownLeft size={16} />}</span>
                   <span className="activity-text">
                     <strong>{r.kind === "refunded" ? "Refund" : r.byAgent ? "AI agent paid" : "Customer paid"}</strong>
                     <span>
