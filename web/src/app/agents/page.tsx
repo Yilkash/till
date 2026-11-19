@@ -389,24 +389,26 @@ export default function AgentsPage() {
       </div>
 
       {!vault ? (
-        <section className="card stack" style={{ maxWidth: 680 }}>
-          <h2>Set the limits</h2>
+        <section className="card stack setup-compact">
+          <div className="row-between">
+            <h2>Set the limits</h2>
+            {agentField}
+          </div>
           {ruleFields}
-          <label className="field">
-            <span>
-              Put on the card now <span className="hint">{myBalance !== undefined ? `(you have $${money(myBalance)})` : ""}</span>
-            </span>
-            <span className="money-input">
-              <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
-            </span>
-          </label>
-          {agentField}
-          <button type="button" className="btn big block" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
-            {busy === "setup" ? "Creating the card…" : "Create spending card"}
-          </button>
-          <p className="fine" style={{ textAlign: "center" }}>
-            You can change the limits, pause the card or take the money back at any time.
-          </p>
+          <div className="fund-row">
+            <label className="field">
+              <span>
+                Put on the card now <span className="hint">{myBalance !== undefined ? `(you have $${money(myBalance)})` : ""}</span>
+              </span>
+              <span className="money-input">
+                <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+              </span>
+            </label>
+            <button type="button" className="btn big" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
+              {busy === "setup" ? "Creating the card…" : "Create spending card"}
+            </button>
+          </div>
+          <p className="fine">You can change the limits, pause the card or take the money back at any time.</p>
         </section>
       ) : (
         <div className="row">

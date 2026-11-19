@@ -746,3 +746,20 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .brand-dot { color: var(--ink); }
 .money-big, .stat strong, .till-amount, .ticket-total strong { font-weight: 700; letter-spacing: -0.03em; }
 .product-price { color: var(--ink) !important; }
+
+/* Card setup fits on one screen: four numbers in a row, money + button side by side. */
+.setup-compact { max-width: 960px; gap: 14px; padding: 22px 24px; }
+.setup-compact .grid-2 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 12px !important; }
+.setup-compact .field input, .setup-compact .field-input { padding: 9px 12px; }
+.setup-compact .segmented button { padding: 9px 12px; }
+.setup-compact details.more summary { font-size: 13px; }
+.setup-compact details.more[open] { flex-basis: 100%; }
+.fund-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.fund-row .btn { min-width: 220px; }
+.app-main .page-head .lede { margin-top: 4px; }
+.app-main .page-head { gap: 10px 24px; }
+.app-main main.shell { gap: 20px; padding-top: 28px; }
+@media (max-width: 760px) {
+  .setup-compact .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .fund-row { grid-template-columns: 1fr; }
+}
