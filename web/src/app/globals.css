@@ -879,3 +879,11 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .new-form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
 .new-form-row .btn.small { min-height: 42px; padding: 0 16px; }
 .new-form-row .btn.ghost { background: #f2f2f0; }
+/* Add-item form spans the whole Items area; name and price side by side on wide screens. */
+.products .new-form { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (max-width: 640px) { .products .new-form { grid-template-columns: 1fr; } }
+/* Softer focus outline on every input: thin dark border, faint halo. */
+.field input:focus, .field-input:focus, .inline-input:focus, .task-box:focus { border-color: #8a8781; box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.05); }
+.products .new-form { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); }
+.new-form-row { grid-template-columns: minmax(110px, 1fr) auto auto; }
+@media (max-width: 640px) { .products .new-form { grid-template-columns: 1fr; } }
