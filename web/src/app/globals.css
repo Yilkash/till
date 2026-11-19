@@ -831,3 +831,6 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .agent-page .chip-check:has(input:checked) { border-color: #2d4275; color: #2d4275; background: #eef2fb; }
 .agent-page .segmented button[aria-checked="true"] { border-color: #2d4275; background: #eef2fb; color: #24345e; }
 .ac-balance .progress { height: 5px; }
+/* Card page: both columns end at the same line (Bill link sits at the bottom of the right column). */
+.card-cols { align-items: stretch; }
+.card-cols > .right-col > section[aria-label="Bill link"] { margin-top: auto; }

@@ -405,7 +405,7 @@ export default function AgentsPage() {
           </button>
         </section>
       ) : (
-        <div className="row">
+        <div className="row card-cols">
           <section className="stack" style={{ flex: "1 1 360px" }} aria-label="Spending card">
             <div className={`agent-card${frozen ? " frozen" : ""}`} aria-label="Agent card">
               <div className="ac-top">
@@ -521,7 +521,7 @@ export default function AgentsPage() {
             )}
           </section>
 
-          <div className="stack" style={{ flex: "1.2 1 420px" }}>
+          <div className="stack right-col" style={{ flex: "1.2 1 420px" }}>
           <section className="card stack" aria-label="Limits">
             <h2>Limits</h2>
             {policy?.active && policy.periodSeconds >= ONCE_PERIOD ? (
