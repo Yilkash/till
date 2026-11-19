@@ -764,22 +764,3 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .field input:focus, .field-input:focus, .inline-input:focus, .task-box:focus { border-color: #111; box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08); }
 .segmented button, .chip-check { border-color: #d8d5ce; }
 .money-input::before { color: #9b9a95; }
-
-/* Spending card rules as one sentence */
-.sentence-form { display: flex; flex-direction: column; gap: 16px; }
-.sentence { font-size: 19px; line-height: 2.5; color: var(--text); font-weight: 500; letter-spacing: -0.01em; }
-.money-inline { position: relative; display: inline-block; vertical-align: baseline; }
-.money-inline::before { content: "$"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9b9a95; font-weight: 500; }
-.money-inline input, .num-inline, .select-inline {
-  font: inherit; font-size: 17px; font-weight: 600; color: var(--text); background: #fff;
-  border: 1px solid #d8d5ce; border-radius: 10px; height: 42px; vertical-align: baseline;
-}
-.money-inline input { width: 104px; padding: 0 10px 0 26px; }
-.num-inline { width: 64px; padding: 0 10px; text-align: center; }
-.select-inline { padding: 0 34px 0 12px; max-width: 100%; appearance: none; -webkit-appearance: none; cursor: pointer;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }
-.money-inline input:focus, .num-inline:focus, .select-inline:focus { outline: none; border-color: #111; box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08); }
-.check-line { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: var(--text); cursor: pointer; }
-.check-line input { width: 18px; height: 18px; accent-color: #111; flex: 0 0 auto; }
-@media (max-width: 520px) { .sentence { font-size: 17px; line-height: 2.4; } }
-.nowrap { white-space: nowrap; }
