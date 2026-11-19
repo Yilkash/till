@@ -253,15 +253,16 @@ export default function AgentsPage() {
 
   const ruleFields = (
     <>
-      <div className="segmented" role="radiogroup" aria-label="Card type">
-        <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
-          Ongoing card
-          <span>Weekly budget</span>
-        </button>
-        <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
-          One-time card
-          <span>One purchase, then done</span>
-        </button>
+      <div className="type-row">
+        <div className="toggle-group" role="radiogroup" aria-label="Card type">
+          <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
+            Ongoing
+          </button>
+          <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
+            One-time
+          </button>
+        </div>
+        <span className="fine">{mode === "once" ? "One purchase, then the card is done." : "A weekly budget your agent can keep using."}</span>
       </div>
       {mode === "once" ? (
         <>
@@ -279,11 +280,17 @@ export default function AgentsPage() {
           </div>
           <div className="field">
             <span>At this shop only</span>
-            <div className="row" style={{ gap: 8 }}>
+            <div className="switch-list">
               {shops.map((x) => (
-                <label key={x.id.toString()} className="chip-check">
-                  <input type="radio" name="once-shop" checked={onceShop === x.id.toString()} onChange={() => setOnceShop(x.id.toString())} />
-                  {x.name}
+                <label key={x.id.toString()} className="switch-row">
+                  <span>{x.name}</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="switch"
+                    checked={onceShop === x.id.toString()}
+                    onChange={(e) => setOnceShop(e.target.checked ? x.id.toString() : "")}
+                  />
                 </label>
               ))}
             </div>
@@ -318,13 +325,19 @@ export default function AgentsPage() {
       </div>
       <div className="field">
         <span>
-          Where it can buy <span className="hint">(tick none to allow any shop on Till)</span>
+          Where it can buy <span className="hint">(all off = any shop on Till)</span>
         </span>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="switch-list">
           {shops.map((s) => (
-            <label key={s.id.toString()} className="chip-check">
-              <input type="checkbox" checked={Boolean(allowed[s.id.toString()])} onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })} />
-              {s.name}
+            <label key={s.id.toString()} className="switch-row">
+              <span>{s.name}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={Boolean(allowed[s.id.toString()])}
+                onChange={(e) => setAllowed({ ...allowed, [s.id.toString()]: e.target.checked })}
+              />
             </label>
           ))}
         </div>
