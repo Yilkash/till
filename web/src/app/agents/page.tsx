@@ -643,16 +643,18 @@ function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: A
     }
   }
 
-  const rows = history.data ?? [];
+  const all = (history.data ?? []).filter((e) => e.kind === "task" || describe(e) !== null);
+  const [showAll, setShowAll] = useState(false);
+  const rows = showAll ? all : all.slice(0, 3);
   return (
     <section className="card stack" aria-label="Activity">
       <div className="row-between">
         <h2>Activity</h2>
-        <span className="fine">Everything your agent tried, and everything the card did on-chain</span>
+        <span className="fine">Latest first</span>
       </div>
       {history.isLoading ? (
         <p className="fine">Reading the card&apos;s history…</p>
-      ) : rows.length === 0 ? (
+      ) : all.length === 0 ? (
         <p className="empty">Nothing yet. Give your agent a task to see it here.</p>
       ) : (
         <div className="activity">
@@ -669,8 +671,9 @@ function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: A
                     <strong>
                       {o.label} <span className="tag">{e.source === "inbox" ? "From bill link" : "Agent task"}</span>
                     </strong>
-                    <span className="audit-quote">&ldquo;{e.task}&rdquo;</span>
-                    <span>{reason}</span>
+                    <span className="audit-line" title={`"${e.task}" · ${reason}`}>
+                      &ldquo;{e.task}&rdquo; · {reason}
+                    </span>
                   </span>
                   <span className="audit-when">
                     {when(e.at)}
@@ -705,6 +708,11 @@ function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: A
             );
           })}
         </div>
+      )}
+      {all.length > 3 && (
+        <button type="button" className="link-btn" style={{ alignSelf: "center" }} onClick={() => setShowAll(!showAll)}>
+          {showAll ? "Show less" : `Show all (${all.length})`}
+        </button>
       )}
     </section>
   );

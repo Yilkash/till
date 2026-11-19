@@ -834,3 +834,10 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 /* Card page: both columns end at the same line (Bill link sits at the bottom of the right column). */
 .card-cols { align-items: stretch; }
 .card-cols > .right-col > section[aria-label="Bill link"] { margin-top: auto; }
+/* Compact activity rows: one line each, time and proof on the right. */
+.activity-row.audit { align-items: center; padding: 10px 2px; }
+.activity-row.audit .chip { width: 28px; height: 28px; flex: 0 0 28px; }
+.audit-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--text-muted); }
+.audit-when { flex-direction: row; align-items: center; gap: 12px; }
+.activity-row.audit .activity-text strong { font-size: 14px; }
+.activity-row.audit .tag { font-size: 11px; padding: 2px 8px; }
