@@ -1,5 +1,7 @@
 /**
- * Registers Till's demo shopping agent in QDay's ERC-8004 Identity Registry on Aevum testnet.
+ * Registers Till's demo shopping agent in Till's own ERC-8004 Identity Registry (TillAgentRegistry)
+ * on Aevum testnet. QDay provides no official ERC-8004 registry for this challenge and asked builders
+ * to deploy their own.
  *
  * The agent registers itself, so it owns its identity token and its wallet is the agent's own
  * address. Its "agent card" (who it is, what it may do) is stored on-chain as a data: URI, so there
@@ -15,8 +17,8 @@ import { createPublicClient, createWalletClient, formatEther, http, parseAbi, pa
 import { privateKeyToAccount } from "viem/accounts";
 import { aevumTestnet } from "@aevum-kit/aevum";
 
-/** QDay's ERC-8004 Identity Registry (v2.0.0) on Aevum testnet. Not at the cross-chain vanity address. */
-export const IDENTITY_REGISTRY = "0xF45E7f39Caba1d2055f613970575a7e7069636Be" as const;
+/** Till's ERC-8004 Identity Registry (TillAgentRegistry) on Aevum testnet. */
+export const IDENTITY_REGISTRY = (process.env.IDENTITY_REGISTRY ?? "0x99EA27D3192C75401528Cd5FC65062E610935845") as `0x${string}`;
 
 const registryAbi = parseAbi([
   "function register(string agentURI) returns (uint256 agentId)",

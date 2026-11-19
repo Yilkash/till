@@ -375,7 +375,7 @@ export default function AgentsPage() {
               href={`https://explorer-test.qday.info/token/${identity.data.registry}/instance/${identity.data.agentId}`}
               target="_blank"
               rel="noreferrer"
-              title="Registered in QDay's ERC-8004 agent identity registry"
+              title="Registered in Till's ERC-8004 agent registry on Aevum"
             >
               <BadgeCheck size={16} aria-hidden /> Verified agent #{identity.data.agentId} · ERC-8004
             </a>

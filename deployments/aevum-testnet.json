@@ -11,12 +11,13 @@
   "deployedAt": "2026-11-17",
   "deployBlock": 3407380,
   "AgentVaultFactoryV1": "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0",
-  "notes": "AgentVaultFactory redeployed 2026-11-18: one-transaction setup (createVaultWithAgent) and agent shop lists that are really replaced. V1 vaults keep working but aren't listed in the app. Redeployed 2026-11-19 (V3): saving new limits starts a fresh budget, which makes one-time cards work. V1/V2 vaults keep working and the app still lists them.",
-  "ERC8004IdentityRegistry": "0xF45E7f39Caba1d2055f613970575a7e7069636Be",
+  "notes": "AgentVaultFactory redeployed 2026-11-18: one-transaction setup (createVaultWithAgent) and agent shop lists that are really replaced. V1 vaults keep working but aren't listed in the app. Redeployed 2026-11-19 (V3): saving new limits starts a fresh budget, which makes one-time cards work. V1/V2 vaults keep working and the app still lists them. TillAgentRegistry (Till's own ERC-8004 identity registry) deployed 2026-11-20; QDay confirmed no official ERC-8004 registry is provided and builders may deploy their own.",
+  "ERC8004IdentityRegistry": "0x99EA27D3192C75401528Cd5FC65062E610935845",
   "tillAgent": {
     "address": "0x7eEbC97bb7EDb18F9602FB7962c9152fCc3223F9",
-    "erc8004AgentId": 1696,
-    "registerTx": "0x83b686f9caa2aa285a85ddfaba3553fdd434fb6bf1cb3055db46c8ca53e63ce3"
+    "erc8004AgentId": 1,
+    "registerTx": "0x05ff43cfdcbbc8a2ec7fee9e23cd5a57f99277eb45fb0e9695d0c50510d79dbb"
   },
-  "AgentVaultFactoryV2": "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78"
+  "AgentVaultFactoryV2": "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78",
+  "TillAgentRegistry": "0x99EA27D3192C75401528Cd5FC65062E610935845"
 }

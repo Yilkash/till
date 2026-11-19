@@ -137,7 +137,7 @@ export async function runAgentTask(input: AgentRunInput): Promise<AgentRunResult
   const client = createPublicClient({ chain: net.chain, transport: http() });
   const wallet = createWalletClient({ account: submitter, chain: net.chain, transport: http() });
 
-  // 0. Who is paying: the agent's identity must check out in QDay's ERC-8004 registry.
+  // 0. Who is paying: the agent's identity must check out in Till's ERC-8004 agent registry on Aevum.
   if (net.chain.id === 44005) {
     try {
       const wallet = await client.readContract({ address: erc8004Aevum.identityRegistry, abi: erc8004IdentityAbi, functionName: "getAgentWallet", args: [erc8004Aevum.tillAgentId] });
@@ -145,7 +145,7 @@ export async function runAgentTask(input: AgentRunInput): Promise<AgentRunResult
         steps.push({ title: "Check the agent's identity", status: "blocked", detail: `ERC-8004 agent #${erc8004Aevum.tillAgentId} doesn't belong to this agent's key. Nothing was signed.` });
         return finish({ steps, outcome: "blocked" });
       }
-      steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in QDay's ERC-8004 registry.` });
+      steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in Till's ERC-8004 agent registry on Aevum.` });
     } catch {
       steps.push({ title: "Check the agent's identity", status: "failed", detail: "Couldn't reach the ERC-8004 registry just now. Try again." });
       return finish({ steps, outcome: "failed" });

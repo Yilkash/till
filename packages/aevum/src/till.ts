@@ -129,10 +129,11 @@ export function payIntentTypedData(
   };
 }
 
-/** QDay's ERC-8004 Identity Registry (v2.0.0) on Aevum testnet, and Till's demo agent registered in it. */
+/** Till's own ERC-8004 Identity Registry (TillAgentRegistry) on Aevum testnet, and Till's demo agent in it.
+ *  QDay provides no official ERC-8004 registry for this challenge and asked builders to deploy their own. */
 export const erc8004Aevum = {
-  identityRegistry: "0xF45E7f39Caba1d2055f613970575a7e7069636Be" as Address,
-  tillAgentId: 1696n,
+  identityRegistry: "0x99EA27D3192C75401528Cd5FC65062E610935845" as Address,
+  tillAgentId: 1n,
 } as const;
 
 export const erc8004IdentityAbi = parseAbi([
