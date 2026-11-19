@@ -652,3 +652,12 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .shop-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .app-main details.more { border-top: 0; padding-top: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Till: "+ New product" tile and its inline form */
+.add-tile { all: unset; box-sizing: border-box; cursor: pointer; min-height: 104px; border: 2px dashed var(--line-strong); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-muted); font-weight: 700; font-size: 14px; background: transparent; }
+.add-tile span { font-size: 26px; line-height: 1; }
+.add-tile:hover { border-color: var(--accent); color: var(--accent); }
+.add-tile:disabled { opacity: 0.5; cursor: not-allowed; }
+.new-form { grid-column: span 2; background: #fff; border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.new-form .field-input { padding: 9px 12px; font-size: 15px; }
+@media (max-width: 520px) { .new-form { grid-column: 1 / -1; } }

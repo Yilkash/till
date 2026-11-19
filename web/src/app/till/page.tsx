@@ -83,6 +83,7 @@ export default function TillPage() {
   const [newName, setNewName] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [editing, setEditing] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const totalCents = cart.reduce((t, l) => t + l.cents * l.qty, 0);
   const saleNote = cart.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(", ").slice(0, 80);
 
@@ -106,6 +107,7 @@ export default function TillPage() {
     saveProducts([...products, { id: `p-${Date.now()}`, name: newName.trim().slice(0, 40), cents }]);
     setNewName("");
     setNewPrice("");
+    setNewOpen(false);
   }
 
   async function charge() {
@@ -230,46 +232,60 @@ export default function TillPage() {
         <section className="stack" aria-label="Products">
           <div className="row-between">
             <h2 style={{ fontSize: 19 }}>What are they buying?</h2>
-            <button type="button" className="btn small ghost" onClick={() => setEditing(!editing)}>
-              {editing ? "Done" : products.length ? "Edit products" : "Add products"}
-            </button>
+            {products.length > 0 && (
+              <button type="button" className="link-btn" onClick={() => setEditing(!editing)}>
+                {editing ? "Done" : "Edit"}
+              </button>
+            )}
           </div>
 
-          {products.length > 0 && (
-            <div className="products">
-              {products.map((p, i) => (
-                <div key={p.id} className={`product t${i % 4}`}>
-                  <button type="button" className="product-main" disabled={Boolean(current)} onClick={() => add(p)}>
-                    <span className="product-name">{p.name}</span>
-                    <span className="product-price">${dollars(p.cents)}</span>
-                  </button>
-                  {editing && (
-                    <button type="button" className="product-remove" aria-label={`Remove ${p.name}`} onClick={() => saveProducts(products.filter((x) => x.id !== p.id))}>
-                      ×
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {(editing || products.length === 0) && (
-            <div className="card soft stack" style={{ padding: 18 }}>
-              <strong>{products.length === 0 ? "Add the things you sell, for one-tap checkout" : "Add a product"}</strong>
-              <div className="row" style={{ gap: 8 }}>
-                <input className="inline-input" placeholder="Name, e.g. Laces" maxLength={40} value={newName} onChange={(e) => setNewName(e.target.value)} />
-                <span className="money-input" style={{ flex: "0 1 130px" }}>
-                  <input className="field-input" inputMode="decimal" placeholder="0.00" value={newPrice} onChange={(e) => setNewPrice(e.target.value.replace(/[^\d.]/g, ""))} />
-                </span>
-                <button type="button" className="btn" disabled={!newName.trim() || !toCents(newPrice)} onClick={addProduct}>
-                  Save
+          <div className="products">
+            {products.map((p, i) => (
+              <div key={p.id} className={`product t${i % 4}`}>
+                <button type="button" className="product-main" disabled={Boolean(current)} onClick={() => add(p)}>
+                  <span className="product-name">{p.name}</span>
+                  <span className="product-price">${dollars(p.cents)}</span>
                 </button>
+                {editing && (
+                  <button type="button" className="product-remove" aria-label={`Remove ${p.name}`} onClick={() => saveProducts(products.filter((x) => x.id !== p.id))}>
+                    ×
+                  </button>
+                )}
               </div>
-            </div>
-          )}
+            ))}
+            {newOpen ? (
+              <div className="product new-form">
+                <input className="field-input" placeholder="Name" maxLength={40} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
+                <span className="money-input">
+                  <input
+                    className="field-input"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={newPrice}
+                    onChange={(e) => setNewPrice(e.target.value.replace(/[^\d.]/g, ""))}
+                    onKeyDown={(e) => e.key === "Enter" && addProduct()}
+                  />
+                </span>
+                <span className="row" style={{ gap: 6 }}>
+                  <button type="button" className="btn small" disabled={!newName.trim() || !toCents(newPrice)} onClick={addProduct}>
+                    Save
+                  </button>
+                  <button type="button" className="btn small ghost" onClick={() => setNewOpen(false)}>
+                    Cancel
+                  </button>
+                </span>
+              </div>
+            ) : (
+              <button type="button" className="product add-tile" disabled={Boolean(current)} onClick={() => setNewOpen(true)}>
+                <span aria-hidden="true">+</span>
+                New product
+              </button>
+            )}
+          </div>
+          {products.length === 0 && !newOpen && <p className="fine">Save the things you sell once, then each sale is one tap.</p>}
 
           <div className="card stack" style={{ padding: 18 }}>
-            <strong>Or charge any amount</strong>
+            <strong>Charge a different amount</strong>
             <div className="row" style={{ gap: 8 }}>
               <span className="money-input" style={{ flex: "0 1 150px" }}>
                 <input
