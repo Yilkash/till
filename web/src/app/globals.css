@@ -860,3 +860,16 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .agent-page .rule-list strong { font-size: 16px; }
 .agent-page section[aria-label="Activity"] { gap: 8px; }
 .agent-page .activity-row.audit { padding: 8px 2px; }
+/* A little more breathing room, still one screen. */
+.app-main main.shell.agent-page { padding-top: 30px; gap: 22px; }
+.agent-page .agent-card { min-height: 218px; padding: 24px 28px; }
+.agent-page .ac-number { margin-top: 26px; }
+.agent-page .ac-mid { margin-top: 14px; }
+.agent-page .card-cols { gap: 20px; }
+.agent-page .card-cols > section.stack, .agent-page .right-col { gap: 16px; }
+.agent-page .card { padding: 20px 24px; }
+.agent-page .ac-balance { padding: 18px 22px; }
+.agent-page .rule-list { gap: 10px; }
+.agent-page .rule-list div { padding: 12px 16px; }
+.agent-page section[aria-label="Activity"] { gap: 10px; }
+.agent-page .activity-row.audit { padding: 10px 2px; }
