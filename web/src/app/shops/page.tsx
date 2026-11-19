@@ -3,6 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, tillRegistryAbi } from "@aevum-kit/aevum";
 import Link from "next/link";
+import { X402Link } from "@/components/X402Link";
 import { useState } from "react";
 import { isAddress, type Address } from "viem";
 import { useAccount, useConfig } from "wagmi";
@@ -132,6 +133,10 @@ export default function ShopsPage() {
                   Checkout
                 </Link>
               </div>
+              <X402Link
+                path={`/api/x402/shops/${s.id}?amount=1.00&note=order`}
+                hint="Any AI agent can buy from this shop over x402. Change amount and note; the agent signs with its own wallet (no gas) and the sale shows in your Sales with a receipt."
+              />
               {s.owned && (
                 <details className="more">
                   <summary>Settings</summary>

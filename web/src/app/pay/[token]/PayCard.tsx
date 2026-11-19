@@ -2,6 +2,7 @@
 
 import { authorizationWindow, checkoutTypedData, erc20Abi, tillAbi, tillRegistryAbi, TUSD8_ADDRESS, txUrl } from "@aevum-kit/aevum";
 import Link from "next/link";
+import { X402Link } from "@/components/X402Link";
 import { useState } from "react";
 import type { Hash, Hex } from "viem";
 import { useAccount, useConfig, useReadContract } from "wagmi";
@@ -132,6 +133,13 @@ export function PayCard({ order, token }: { order: Order; token: string }) {
             )}
             <p className="trust">🔒 No fees. Your OK only works for this shop, this amount and this order.</p>
           </>
+        )}
+
+        {!isPaid && (
+          <X402Link
+            path={`/api/x402/pay/${encodeURIComponent(token)}`}
+            hint="An AI agent can pay this order on its own: it opens this address, gets a 402 asking for payment, signs with its wallet (no gas) and gets the receipt."
+          />
         )}
 
         {error && (
