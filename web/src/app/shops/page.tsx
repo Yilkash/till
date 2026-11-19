@@ -52,7 +52,6 @@ export default function ShopsPage() {
 
   const [adding, setAdding] = useState(false);
   const showForm = mine.length === 0 || adding;
-  const preview = name.trim() || "Your shop";
 
   if (!isConnected) {
     return (
@@ -67,105 +66,78 @@ export default function ShopsPage() {
   }
 
   const form = (
-    <section className={`card setup-card${mine.length ? "" : " first"}`} aria-label="Create a shop">
-      <div className="setup-grid">
-        <div className="stack">
-          <div>
-            <h1 style={{ fontSize: mine.length ? 26 : undefined }}>{mine.length ? "Add another shop" : "Name your shop"}</h1>
-            <p className="lede">This is the name customers see when they pay you.</p>
-          </div>
-          <label className="field">
-            <span>Shop name</span>
-            <input
-              value={name}
-              maxLength={60}
-              placeholder="Ada's Bakery"
-              autoFocus
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && name.trim() && void register()}
-            />
-          </label>
-          <button type="button" className="btn big block" disabled={!onChain || !name.trim() || Boolean(busy)} onClick={register}>
-            {busy === "register" ? "Creating your shop…" : "Create shop"}
+    <section className="card stack" style={{ maxWidth: 560 }} aria-label="Create a shop">
+      <label className="field">
+        <span>Shop name</span>
+        <input
+          value={name}
+          maxLength={60}
+          placeholder="e.g. Ada's Bakery"
+          autoFocus
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && name.trim() && void register()}
+        />
+      </label>
+      <p className="fine">Customers see this name when they pay. Payments go straight to your Till wallet{address ? ` (${short(address)})` : ""}.</p>
+      <div className="row" style={{ gap: 10 }}>
+        <button type="button" className="btn" disabled={!onChain || !name.trim() || Boolean(busy)} onClick={register}>
+          {busy === "register" ? "Creating…" : "Create shop"}
+        </button>
+        {mine.length > 0 && (
+          <button type="button" className="btn ghost" onClick={() => setAdding(false)}>
+            Cancel
           </button>
-          <p className="fine">
-            Payments go straight to your Till wallet{address ? ` (${short(address)})` : ""}. Nobody else can change where your money goes.
-          </p>
-          {mine.length > 0 && (
-            <button type="button" className="link-btn" onClick={() => setAdding(false)}>
-              Cancel
-            </button>
-          )}
-        </div>
-
-        <div className="setup-preview" aria-hidden="true">
-          <p className="fine">What customers see</p>
-          <div className="mini-pay">
-            <span className="shop-avatar">{preview.slice(0, 1).toUpperCase()}</span>
-            <span className="fine">You&apos;re paying</span>
-            <strong>{preview}</strong>
-            <span className="mini-amount">$12.50</span>
-            <span className="mini-btn">Pay $12.50</span>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );
 
   return (
     <main className="shell">
-      {mine.length > 0 && (
-        <div className="page-head">
-          <div>
-            <h1>{mine.length === 1 ? "Your shop" : "Your shops"}</h1>
-            <p className="lede">Payments can only go to your account, never to an address someone types in.</p>
-          </div>
-          {!adding && (
-            <button type="button" className="btn ghost" onClick={() => setAdding(true)}>
-              + Add another shop
-            </button>
-          )}
+      <div className="page-head">
+        <div>
+          <h1>{mine.length === 0 ? "Set up your shop" : "My shop"}</h1>
+          <p className="lede">{mine.length === 0 ? "Give it a name and you can start taking payments." : "Payments can only go to your account, never to an address someone types in."}</p>
         </div>
-      )}
+        {mine.length > 0 && !adding && (
+          <button type="button" className="btn ghost small" onClick={() => setAdding(true)}>
+            Add a shop
+          </button>
+        )}
+      </div>
 
       {showForm && form}
 
       {mine.length > 0 && (
-        <div className="shop-cards">
+        <section className="card stack" aria-label="Your shops">
           {mine.map((s) => (
-            <section key={s.id.toString()} className="card shop-card" aria-label={s.name}>
-              <div className="shop-card-top">
-                <span className="shop-avatar">{s.name.slice(0, 1).toUpperCase()}</span>
-                <div style={{ minWidth: 0 }}>
-                  <h2 className="shop-card-name">{s.name}</h2>
-                  <span className={`status-pill ${s.active ? "good" : "warn"}`}>{s.active ? "Open" : "Paused"}</span>
-                </div>
-              </div>
-              <div className="row" style={{ gap: 8 }}>
-                <Link className="btn" href="/till" onClick={() => localStorage.setItem("till:shop", s.id.toString())}>
+            <div key={s.id.toString()} className="shop-item">
+              <div className="activity-row" style={{ padding: "4px 0" }}>
+                <span className="avatar" aria-hidden="true">{s.name.slice(0, 1).toUpperCase()}</span>
+                <span className="activity-text">
+                  <strong>{s.name}</strong>
+                  <span>
+                    {s.active ? "Taking payments" : "Paused"} · money goes to{" "}
+                    {net.hasExplorer ? (
+                      <a href={addressUrl(s.payout)} target="_blank" rel="noreferrer">
+                        {short(s.payout)}
+                      </a>
+                    ) : (
+                      short(s.payout)
+                    )}
+                    {s.owned ? "" : " · you're a cashier"}
+                  </span>
+                </span>
+                <Link className="btn small" href="/till" onClick={() => localStorage.setItem("till:shop", s.id.toString())}>
                   Take a payment
                 </Link>
-                <Link className="btn ghost" href="/dashboard" onClick={() => localStorage.setItem("till:shop", s.id.toString())}>
-                  Sales
-                </Link>
               </div>
-              <p className="fine">
-                Money goes to{" "}
-                {net.hasExplorer ? (
-                  <a href={addressUrl(s.payout)} target="_blank" rel="noreferrer">
-                    {short(s.payout)}
-                  </a>
-                ) : (
-                  short(s.payout)
-                )}
-                {s.owned ? " · you own this shop" : " · you're a cashier here"}
-              </p>
               {s.owned && (
                 <details className="more">
                   <summary>Settings</summary>
-                  <div className="stack" style={{ gap: 12 }}>
+                  <div className="stack" style={{ gap: 14 }}>
                     <div className="row-between">
-                      <span>{s.active ? "Taking payments" : "Not taking payments"}</span>
+                      <span className="fine">{s.active ? "Pause the shop to stop new payments." : "The shop is paused."}</span>
                       <button
                         type="button"
                         className="btn small ghost"
@@ -181,7 +153,7 @@ export default function ShopsPage() {
                     </div>
                     <label className="field">
                       <span>
-                        Add a cashier <span className="hint">(their Till wallet address, so they can take payments for you)</span>
+                        Add a cashier <span className="hint">(their Till wallet address)</span>
                       </span>
                       <span className="row" style={{ gap: 8 }}>
                         <input
@@ -209,9 +181,9 @@ export default function ShopsPage() {
                   </div>
                 </details>
               )}
-            </section>
+            </div>
           ))}
-        </div>
+        </section>
       )}
 
       {error && (

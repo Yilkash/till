@@ -109,6 +109,18 @@ export function Header() {
           </div>
         </div>
       </header>
+      <NetworkBanners />
+    </>
+  );
+}
+
+/** Network notices (switching, wrong network). Shown under the top bar, or at the top of the app area. */
+export function NetworkBanners() {
+  const { isConnected, chainId } = useAccount();
+  const { net, select, switchingTo, switchError } = useNetwork();
+  const wrongNetwork = isConnected && chainId !== net.chain.id && !switchingTo;
+  return (
+    <>
       {switchingTo && (
         <div className="banner info" role="status">
           <div className="shell">

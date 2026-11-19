@@ -575,3 +575,79 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .shop-card-top { display: flex; align-items: center; gap: 14px; }
 .shop-card-top .shop-avatar { width: 52px; height: 52px; border-radius: 16px; font-size: 22px; flex: 0 0 auto; }
 .shop-card-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- App shell (logged in), 10kobo-style */
+.app { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; background: #f5f4f1; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 22px; padding: 18px 14px; background: #fff; border-right: 1px solid #e9e6df; }
+.side-brand { padding: 4px 6px; }
+.side-brand .brand-mark-t { width: 30px; height: 30px; font-size: 17px; border-radius: 9px; }
+.side-brand .brand-name { font-size: 22px; }
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; color: #3d3a35; text-decoration: none; font-weight: 600; font-size: 15px; }
+.side-nav a svg { color: #6e685f; flex: 0 0 auto; }
+.side-nav a:hover { background: #f5f4f1; color: var(--text); }
+.side-nav a[aria-current="page"] { background: #ecebe6; color: var(--text); }
+.side-nav a[aria-current="page"] svg { color: var(--text); }
+.side-foot { margin-top: auto; border-top: 1px solid #e9e6df; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.side-wallet { all: unset; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px; font-size: 13px; color: var(--text-muted); border-radius: 8px; }
+.side-wallet:hover { background: #f5f4f1; }
+.side-wallet .mono { color: var(--text-2); }
+.side-user { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.avatar { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 50%; background: #ecebe6; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.side-email { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.icon-btn { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--text-muted); }
+.icon-btn:hover { background: #f5f4f1; color: var(--text); }
+.app-main { min-width: 0; }
+.app-main main.shell { max-width: 1000px; padding-top: 40px; }
+/* Calmer cards and headings inside the app, like 10kobo. */
+.app-main .card { box-shadow: none; border-color: #e9e6df; border-radius: 18px; }
+.app-main h1 { font-size: clamp(24px, 3vw, 30px); letter-spacing: -0.02em; }
+.app-main .eyebrow { display: none; }
+.app-main .lede { font-size: 15px; margin-top: 6px; }
+@media (max-width: 860px) {
+  .app { grid-template-columns: minmax(0, 1fr); padding-bottom: 74px; }
+  .sidebar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto; z-index: 60; flex-direction: row; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid #e9e6df; }
+  .side-brand, .side-foot { display: none; }
+  .side-nav { flex-direction: row; width: 100%; justify-content: space-around; gap: 0; }
+  .side-nav a { flex-direction: column; gap: 3px; padding: 6px 4px; font-size: 11px; border-radius: 10px; min-width: 0; text-align: center; }
+  .side-nav a span { white-space: nowrap; }
+  .app-main main.shell { padding-top: 22px; }
+}
+.app-mobilebar { display: none; }
+@media (max-width: 860px) {
+  .app-mobilebar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #fff; border-bottom: 1px solid #e9e6df; }
+  .app-mobilebar .brand-mark-t { width: 30px; height: 30px; font-size: 17px; }
+  .app-mobilebar .brand-name { font-size: 22px; }
+  .app-mobilebar .account > .btn.ghost { border: 0; background: transparent; font-weight: 700; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Logged-in home, 10kobo-style */
+.card.flush { padding: 0; overflow: hidden; }
+.money-main { display: flex; flex-direction: column; gap: 6px; padding: 26px 28px; }
+.money-label { color: var(--text-muted); font-size: 15px; }
+.money-big { font-size: clamp(38px, 5vw, 48px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.money-sub { color: var(--text-muted); font-size: 14px; }
+.money-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 28px; border-top: 1px solid #ecebe6; font-size: 14px; color: var(--text-2); }
+.money-row strong { font-variant-numeric: tabular-nums; }
+.row-link { margin-left: 12px; color: var(--text); font-weight: 600; text-decoration: none; font-size: 14px; }
+.row-link:hover { color: var(--accent); }
+.actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 860px) { .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.action { display: flex; flex-direction: column; gap: 2px; padding: 18px; background: #fff; border: 1px solid #e9e6df; border-radius: 18px; color: var(--text); text-decoration: none; }
+.action:hover { color: var(--text); border-color: #d9d5cb; }
+.action-icon { width: 36px; height: 36px; border-radius: 50%; background: #f1f0ec; display: grid; place-items: center; margin-bottom: 16px; }
+.action strong { font-size: 15px; }
+.action span:last-child { font-size: 13px; color: var(--text-muted); }
+.activity { display: flex; flex-direction: column; }
+.activity-row { display: flex; align-items: center; gap: 14px; padding: 12px 4px; color: var(--text); text-decoration: none; border-radius: 12px; }
+.activity-row:hover { color: var(--text); background: #faf9f6; }
+.activity-icon { width: 34px; height: 34px; flex: 0 0 auto; border-radius: 50%; background: #f1f0ec; display: grid; place-items: center; font-size: 14px; }
+.activity-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.activity-text strong { font-size: 15px; }
+.activity-text span { font-size: 13px; color: var(--text-muted); }
+.amount { font-variant-numeric: tabular-nums; font-size: 15px; }
+.amount.in { color: var(--good); }
+.amount.out { color: var(--text); }
+.shop-item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid #ecebe6; }
+.shop-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.app-main details.more { border-top: 0; padding-top: 0; }

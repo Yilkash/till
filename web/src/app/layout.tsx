@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-import { Header } from "@/components/Header";
+import { AppShell } from "@/components/AppShell";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -18,8 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${jakarta.variable} ${jetbrains.variable}`}>
       <body>
         <Providers>
-          <Header />
-          {children}
+          <AppShell>{children}</AppShell>
         </Providers>
       </body>
     </html>

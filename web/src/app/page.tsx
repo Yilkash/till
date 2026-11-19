@@ -21,7 +21,7 @@ export default function Home() {
   const { ready, authenticated, user } = usePrivy();
   const { mine, isLoading } = useShops();
   const { selected } = useSelectedShop(mine);
-  const { sold, count, rows, fromAgents } = useSales(selected);
+  const { sold, refunded, count, rows, fromAgents } = useSales(selected);
   const { address } = useAccount();
   const router = useRouter();
   // Logged in: wait for the wallet and the shop list, then show the dashboard,
@@ -42,59 +42,76 @@ export default function Home() {
 
   if (loggedIn && selected) {
     const first = user?.google?.name?.split(" ")[0] ?? user?.email?.address?.split("@")[0];
+    const ico = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+    const actions = [
+      { href: "/till", title: "Take a payment", sub: "Show a QR code", icon: <svg {...ico}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2z" /></svg> },
+      { href: "/dashboard", title: "Sales", sub: "Payments and refunds", icon: <svg {...ico}><path d="M4 19h16M7 15l4-4 3 3 5-6" /></svg> },
+      { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <svg {...ico}><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9 13h.01M15 13h.01" /></svg> },
+      { href: "/shops", title: "My shop", sub: "Cashiers and settings", icon: <svg {...ico}><path d="M4 9.5 5.5 4h13L20 9.5V20H4zM10 20v-4h4v4" /></svg> },
+    ];
     return (
       <main className="shell">
-        <section className="greeting">
-          <p className="eyebrow">{selected.name}</p>
-          <h1>
-            {greeting()}
-            {first ? `, ${first}` : ""}
-          </h1>
-          <div className="today">
-            <strong>${money(sold)}</strong>
+        <h1>
+          {greeting()}
+          {first ? `, ${first}` : ""}
+        </h1>
+
+        <section className="card flush">
+          <div className="money-main">
+            <span className="money-label">Sold today · {selected.name}</span>
+            <strong className="money-big">${money(sold)}</strong>
+            <span className="money-sub">
+              {count} sale{count === 1 ? "" : "s"}
+            </span>
+          </div>
+          <div className="money-row">
+            <span>You keep today</span>
+            <strong>${money(sold - refunded)}</strong>
+          </div>
+          <div className="money-row">
+            <span>From AI agents today</span>
             <span>
-              today · {count} sale{count === 1 ? "" : "s"}
-              {fromAgents > 0n ? ` · $${money(fromAgents)} from AI agents` : ""}
+              <strong>${money(fromAgents)}</strong>
+              <Link href="/dashboard" className="row-link">
+                Sales ›
+              </Link>
             </span>
           </div>
         </section>
 
-        <div className="grid-3">
-          <Link className="tile sky" href="/till">
-            <span className="tile-icon" aria-hidden="true">＄</span>
-            <h2>Take a payment</h2>
-            <p>Type the amount and show the QR code.</p>
-          </Link>
-          <Link className="tile mint" href="/dashboard">
-            <span className="tile-icon" aria-hidden="true">↗</span>
-            <h2>Sales</h2>
-            <p>Every payment and refund, and a file for your accountant.</p>
-          </Link>
-          <Link className="tile peach" href="/agents">
-            <span className="tile-icon" aria-hidden="true">✦</span>
-            <h2>AI agent</h2>
-            <p>Let it restock for you with a spending card you control.</p>
-          </Link>
+        <div className="actions">
+          {actions.map((a) => (
+            <Link key={a.href} href={a.href} className="action">
+              <span className="action-icon">{a.icon}</span>
+              <strong>{a.title}</strong>
+              <span>{a.sub}</span>
+            </Link>
+          ))}
         </div>
 
         <section className="card stack">
           <div className="row-between">
-            <h2>Latest</h2>
-            <Link href="/dashboard">See all</Link>
+            <h2>Recent activity</h2>
+            <Link href="/dashboard" className="row-link">
+              See all ›
+            </Link>
           </div>
           {rows.length === 0 ? (
             <p className="empty">No payments yet. Take your first one.</p>
           ) : (
-            <div className="lines">
-              {rows.slice(0, 5).map((r) => (
-                <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="line sale-line">
-                  <span>
-                    {r.time ? timeOf(r.time) : "…"} ·{" "}
-                    {r.kind === "refunded" ? <span className="tag refund">Refund</span> : r.byAgent ? <span className="tag agent">AI agent</span> : "Customer"}
+            <div className="activity">
+              {rows.slice(0, 6).map((r) => (
+                <Link key={`${r.tx}-${r.kind}`} href={`/receipt/${r.shopId}/${r.orderId}`} className="activity-row">
+                  <span className="activity-icon" aria-hidden="true">{r.kind === "refunded" ? "↗" : "↙"}</span>
+                  <span className="activity-text">
+                    <strong>{r.kind === "refunded" ? "Refund" : r.byAgent ? "AI agent paid" : "Customer paid"}</strong>
+                    <span>
+                      {r.time ? new Date(r.time * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "…"}
+                    </span>
                   </span>
-                  <span className="num">
-                    {r.kind === "refunded" ? "−" : ""}${money(r.amount)}
-                  </span>
+                  <strong className={r.kind === "refunded" ? "amount out" : "amount in"}>
+                    {r.kind === "refunded" ? "−" : "+"}${money(r.amount)}
+                  </strong>
                 </Link>
               ))}
             </div>
