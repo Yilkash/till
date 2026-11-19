@@ -409,7 +409,14 @@ export default function AgentsPage() {
             <div className={`spend-card${frozen ? " frozen" : ""}`}>
               <div className="row-between">
                 <span className="label">{frozen ? "Paused: your agent can't pay" : "Left to spend this week"}</span>
-                <span className="label">Till</span>
+                <button
+                  type="button"
+                  className="card-pause"
+                  disabled={Boolean(busy)}
+                  onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
+                >
+                  {frozen ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />} {busy === "freeze" ? "Saving…" : frozen ? "Unpause" : "Pause"}
+                </button>
               </div>
               <div className="big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</div>
               {policy?.active && (
@@ -425,56 +432,32 @@ export default function AgentsPage() {
               </div>
             </div>
 
-            <div className="card stack">
-              <div className="row" style={{ gap: 8 }}>
-                <span className="money-input" style={{ flex: "1 1 120px" }}>
-                  <input className="field-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
-                </span>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={Boolean(busy) || !fund}
-                  onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
-                >
-                  <ArrowDownToLine size={16} aria-hidden /> {busy === "fund" ? "Adding…" : "Add money"}
-                </button>
-                <button
-                  type="button"
-                  className="btn ghost"
-                  disabled={Boolean(busy) || !fund || !address}
-                  onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
-                >
-                  <ArrowUpFromLine size={16} aria-hidden /> {busy === "withdraw" ? "Taking back…" : "Take back"}
-                </button>
-              </div>
+            <div className="card money-row">
+              <span className="money-input">
+                <input className="field-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+              </span>
               <button
                 type="button"
-                className={`btn block ${frozen ? "" : "warn"}`}
-                disabled={Boolean(busy)}
-                onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
+                className="btn"
+                disabled={Boolean(busy) || !fund}
+                onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
               >
-                {frozen ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />} {busy === "freeze" ? "Saving…" : frozen ? "Unpause the card" : "Pause the card now"}
+                <ArrowDownToLine size={16} aria-hidden /> {busy === "fund" ? "Adding…" : "Add money"}
               </button>
-              <p className="fine">
-                Card{" "}
-                {net.hasExplorer ? (
-                  <a href={addressUrl(vault)} target="_blank" rel="noreferrer">
-                    {short(vault)}
-                  </a>
-                ) : (
-                  short(vault)
-                )}{" "}
-                · only you can add money, take it back or change the rules.
-              </p>
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={Boolean(busy) || !fund || !address}
+                onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
+              >
+                <ArrowUpFromLine size={16} aria-hidden /> {busy === "withdraw" ? "Taking back…" : "Take back"}
+              </button>
             </div>
 
-            {vault && <BillLink chainId={net.chain.id} vault={vault} />}
-
+            {pending.length > 0 && (
             <div className="card stack">
               <h2>Waiting for your OK</h2>
-              {pending.length === 0 ? (
-                <p className="fine">Nothing waiting. Payments over your limit show up here.</p>
-              ) : (
+              {(
                 pending.map(({ id, r }) => (
                   <div key={id.toString()} className="shop-row">
                     <div className="row-between">
@@ -495,9 +478,11 @@ export default function AgentsPage() {
                 ))
               )}
             </div>
+            )}
           </section>
 
-          <section className="card stack" style={{ flex: "1.2 1 420px" }} aria-label="Limits">
+          <div className="stack" style={{ flex: "1.2 1 420px" }}>
+          <section className="card stack" aria-label="Limits">
             <h2>Limits</h2>
             {policy?.active && policy.periodSeconds >= ONCE_PERIOD ? (
               <div className="rule-list">
@@ -558,6 +543,8 @@ export default function AgentsPage() {
               </div>
             </details>
           </section>
+          {vault && <BillLink chainId={net.chain.id} vault={vault} />}
+          </div>
         </div>
       )}
       {vault && <AgentActivity chainId={net.chain.id} vault={vault} shopName={(id) => shops.find((x) => x.id.toString() === id)?.name ?? `shop #${id}`} />}
@@ -692,14 +679,14 @@ function BillLink({ chainId, vault }: { chainId: number; vault: Address }) {
   const [copied, setCopied] = useState(false);
   const url = link.data && typeof window !== "undefined" ? `${window.location.origin}/bill/${link.data}` : "";
   return (
-    <div className="card stack">
+    <section className="card stack" aria-label="Bill link" style={{ gap: 12 }}>
       <div>
         <h2>Bill link</h2>
         <p className="fine" style={{ marginTop: 4 }}>
-          Give this to your suppliers. Your agent pays their bills on its own, within your limits.
+          Suppliers send bills here. Your agent pays them within your limits.
         </p>
       </div>
-      <div className="row" style={{ gap: 8 }}>
+      <div className="link-row">
         <input className="inline-input mono" readOnly value={url || "…"} aria-label="Bill link" onFocus={(e) => e.target.select()} />
         <button
           type="button"
@@ -713,10 +700,7 @@ function BillLink({ chainId, vault }: { chainId: number; vault: Address }) {
         >
           {copied ? "Copied" : "Copy"}
         </button>
-        <a className="btn small ghost" href={url || undefined} target="_blank" rel="noreferrer">
-          Open
-        </a>
       </div>
-    </div>
+    </section>
   );
 }
