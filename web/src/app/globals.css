@@ -550,3 +550,6 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
   .brand-name { font-size: 24px; }
 }
 @media (max-width: 760px) { .topbar-end { margin-left: auto; } }
+/* Only the current page gets a box (blue); hovering just darkens the text. */
+.nav.pill a:hover { background: transparent; color: var(--text); }
+.nav.pill a[aria-current="page"], .nav.pill a[aria-current="page"]:hover { background: var(--accent-soft); color: var(--accent); }
