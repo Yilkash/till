@@ -101,13 +101,15 @@ contract AgentVault is EIP712 {
 
     // ---------------------------------------------------------------- owner controls
 
-    /// @notice Give `agent` a scoped key, or change its rules. Replaces its shop list.
+    /// @notice Give `agent` a scoped key, or change its rules. Replaces its shop list and starts a fresh budget.
     function setAgent(address agent, Policy calldata policy, uint256[] calldata shops) external onlyOwner {
         if (agent == address(0)) revert ZeroAddress();
         if (policy.periodSeconds == 0 || policy.maxPerPayment == 0 || policy.budgetPerPeriod == 0) revert BadPolicy();
         if (policy.maxPerPayment > policy.budgetPerPeriod) revert BadPolicy();
         if (shops.length > MAX_SHOPS) revert TooManyShops();
         _policies[agent] = policy;
+        // New limits start fresh: spending under the old rules doesn't count against the new budget.
+        delete _spend[agent];
         uint256[] storage old = _shopList[agent];
         for (uint256 i; i < old.length; ++i) {
             allowedShop[agent][old[i]] = false;

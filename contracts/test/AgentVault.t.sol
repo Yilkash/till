@@ -343,4 +343,44 @@ contract AgentVaultTest is Test {
         assertEq(v3.owner(), bob);
         assertTrue(v3.policyOf(agent).anyShop == false && v3.policyOf(agent).active);
     }
+
+    // ---------- new limits start a fresh budget (one-time cards) ----------
+
+    function test_setAgent_startsFreshBudget_oneTimeCard() public {
+        _pay(supplier, keccak256("before"), 50e6); // spends 50 of the 100 weekly budget
+        assertEq(vault.remainingBudget(agent), 50e6);
+
+        // Switch to a one-time card: up to 30, this shop only, for a day, never refilling.
+        AgentVault.Policy memory once = AgentVault.Policy({
+            active: true,
+            anyShop: false,
+            validUntil: uint64(block.timestamp + 1 days),
+            periodSeconds: uint64(400 days),
+            maxPerPayment: 30e6,
+            budgetPerPeriod: 30e6,
+            approvalAbove: 30e6
+        });
+        uint256[] memory shops = new uint256[](1);
+        shops[0] = supplier;
+        vm.prank(owner);
+        vault.setAgent(agent, once, shops);
+        assertEq(vault.remainingBudget(agent), 30e6, "fresh budget, earlier spending doesn't count");
+
+        (bool paid,) = _pay(supplier, keccak256("once"), 30e6);
+        assertTrue(paid);
+        assertEq(vault.remainingBudget(agent), 0);
+
+        uint256 deadline = block.timestamp + 10 minutes;
+        bytes memory sig = _sign(supplier, keccak256("again"), 1e6, deadline);
+        vm.prank(relayer);
+        vm.expectRevert(abi.encodeWithSelector(AgentVault.OverBudget.selector, 0));
+        vault.payByAgent(agent, supplier, keccak256("again"), 1e6, deadline, sig);
+
+        // And it can't refill: a year later it's expired.
+        vm.warp(block.timestamp + 2 days);
+        sig = _sign(supplier, keccak256("later"), 1e6, block.timestamp + 10 minutes);
+        vm.prank(relayer);
+        vm.expectRevert(abi.encodeWithSelector(AgentVault.AgentExpired.selector, agent));
+        vault.payByAgent(agent, supplier, keccak256("later"), 1e6, block.timestamp + 10 minutes, sig);
+    }
 }
