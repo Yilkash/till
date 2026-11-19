@@ -255,25 +255,26 @@ export default function TillPage() {
             ))}
             {newOpen ? (
               <div className="product new-form">
-                <input className="field-input" placeholder="Item name" maxLength={40} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
-                <span className="money-input">
-                  <input
-                    className="field-input"
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={newPrice}
-                    onChange={(e) => setNewPrice(e.target.value.replace(/[^\d.]/g, ""))}
-                    onKeyDown={(e) => e.key === "Enter" && addProduct()}
-                  />
-                </span>
-                <span className="row" style={{ gap: 6 }}>
+                <input className="field-input" placeholder="Item name" aria-label="Item name" maxLength={40} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
+                <div className="new-form-row">
+                  <span className="money-input">
+                    <input
+                      className="field-input"
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      aria-label="Price"
+                      value={newPrice}
+                      onChange={(e) => setNewPrice(e.target.value.replace(/[^\d.]/g, ""))}
+                      onKeyDown={(e) => e.key === "Enter" && addProduct()}
+                    />
+                  </span>
                   <button type="button" className="btn small" disabled={!newName.trim() || !toCents(newPrice)} onClick={addProduct}>
                     Save
                   </button>
                   <button type="button" className="btn small ghost" onClick={() => setNewOpen(false)}>
                     Cancel
                   </button>
-                </span>
+                </div>
               </div>
             ) : (
               <button type="button" className="product add-tile" disabled={Boolean(current)} onClick={() => setNewOpen(true)}>

@@ -873,3 +873,9 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .agent-page .rule-list div { padding: 12px 16px; }
 .agent-page section[aria-label="Activity"] { gap: 10px; }
 .agent-page .activity-row.audit { padding: 10px 2px; }
+/* Add-item form: name on top, then price + Save + Cancel in one row; the $ never overlaps. */
+.new-form { gap: 10px; padding: 14px; }
+.new-form .money-input input, .new-form .money-input .field-input { padding-left: 28px; }
+.new-form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.new-form-row .btn.small { min-height: 42px; padding: 0 16px; }
+.new-form-row .btn.ghost { background: #f2f2f0; }
