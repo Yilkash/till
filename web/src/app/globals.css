@@ -764,3 +764,4 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .field input:focus, .field-input:focus, .inline-input:focus, .task-box:focus { border-color: #111; box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08); }
 .segmented button, .chip-check { border-color: #d8d5ce; }
 .money-input::before { color: #9b9a95; }
+.field .help { font-size: 12.5px; font-weight: 400; color: var(--text-muted); line-height: 1.35; }

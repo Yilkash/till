@@ -271,10 +271,12 @@ export default function AgentsPage() {
               <span className="money-input">
                 <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
               </span>
+              <span className="help">The most it can spend, once</span>
             </label>
             <label className="field">
               <span>Works for (hours)</span>
               <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
+              <span className="help">The card stops after this</span>
             </label>
           </div>
           <div className="field">
@@ -298,22 +300,26 @@ export default function AgentsPage() {
           <span className="money-input">
             <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
           </span>
+          <span className="help">Total it can spend each week</span>
         </label>
         <label className="field">
           <span>Most it can pay at once</span>
           <span className="money-input">
             <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
           </span>
+          <span className="help">Biggest single bill it can pay</span>
         </label>
         <label className="field">
           <span>Ask me before paying over</span>
           <span className="money-input">
             <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
           </span>
+          <span className="help">Bigger bills wait for your Approve</span>
         </label>
         <label className="field">
           <span>Card works for (days)</span>
           <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
+          <span className="help">The card stops working after this</span>
         </label>
       </div>
       <div className="field">
