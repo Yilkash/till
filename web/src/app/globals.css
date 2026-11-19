@@ -841,3 +841,22 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .audit-when { flex-direction: row; align-items: center; gap: 12px; }
 .activity-row.audit .activity-text strong { font-size: 14px; }
 .activity-row.audit .tag { font-size: 11px; padding: 2px 8px; }
+/* Card page fits one screen: tighter spacing everywhere on it. */
+.app-main main.shell.agent-page { padding-top: 22px; padding-bottom: 24px; gap: 16px; }
+.agent-page .page-head h1 { font-size: 28px; }
+.agent-page .verified { margin-top: 6px; }
+.agent-page .agent-card { min-height: 200px; padding: 22px 26px; }
+.agent-page .ac-number { margin-top: 22px; font-size: 19px; }
+.agent-page .ac-mid { margin-top: 12px; }
+.agent-page .ac-bottom { margin-top: 10px; }
+.agent-page .ac-actions .btn { min-height: 42px; }
+.agent-page .card-cols { gap: 16px; }
+.agent-page .card-cols > section.stack, .agent-page .right-col { gap: 12px; }
+.agent-page .ac-balance { padding: 16px 20px; }
+.agent-page .ac-balance .money-big { font-size: 28px; }
+.agent-page .card { padding: 18px 20px; }
+.agent-page .rule-list { gap: 8px; }
+.agent-page .rule-list div { padding: 10px 14px; }
+.agent-page .rule-list strong { font-size: 16px; }
+.agent-page section[aria-label="Activity"] { gap: 8px; }
+.agent-page .activity-row.audit { padding: 8px 2px; }
