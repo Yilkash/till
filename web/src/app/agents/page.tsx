@@ -256,11 +256,9 @@ export default function AgentsPage() {
       <div className="segmented" role="radiogroup" aria-label="Card type">
         <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
           Ongoing card
-          <span>Weekly budget</span>
         </button>
         <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
           One-time card
-          <span>One purchase, then done</span>
         </button>
       </div>
       {mode === "once" ? (
@@ -271,12 +269,11 @@ export default function AgentsPage() {
               <span className="money-input">
                 <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
               </span>
-              <span className="help">The most it can spend, once</span>
+              <span className="help">One purchase</span>
             </label>
             <label className="field">
               <span>Works for (hours)</span>
               <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
-              <span className="help">The card stops after this</span>
             </label>
           </div>
           <div className="field">
@@ -300,31 +297,30 @@ export default function AgentsPage() {
           <span className="money-input">
             <input inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} />
           </span>
-          <span className="help">Total it can spend each week</span>
+          <span className="help">Per week</span>
         </label>
         <label className="field">
           <span>Most it can pay at once</span>
           <span className="money-input">
             <input inputMode="decimal" value={cap} onChange={(e) => setCap(e.target.value)} />
           </span>
-          <span className="help">Biggest single bill it can pay</span>
+          <span className="help">Per bill</span>
         </label>
         <label className="field">
           <span>Ask me before paying over</span>
           <span className="money-input">
             <input inputMode="decimal" value={approveAbove} onChange={(e) => setApproveAbove(e.target.value)} />
           </span>
-          <span className="help">Bigger bills wait for your Approve</span>
+          <span className="help">Needs your OK above this</span>
         </label>
         <label className="field">
           <span>Card works for (days)</span>
           <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} />
-          <span className="help">The card stops working after this</span>
         </label>
       </div>
       <div className="field">
         <span>
-          Where it can buy <span className="hint">(tick none to allow any shop on Till)</span>
+          Where it can buy <span className="hint">(none = any shop)</span>
         </span>
         <div className="row" style={{ gap: 8 }}>
           {shops.map((s) => (
@@ -403,13 +399,9 @@ export default function AgentsPage() {
               <input inputMode="decimal" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
             </span>
           </label>
-          {agentField}
           <button type="button" className="btn big block" disabled={!onChain || !agent || Boolean(busy) || !net.vaultFactory} onClick={setUp}>
             {busy === "setup" ? "Creating the card…" : "Create spending card"}
           </button>
-          <p className="fine" style={{ textAlign: "center" }}>
-            You can change the limits, pause the card or take the money back at any time.
-          </p>
         </section>
       ) : (
         <div className="row">

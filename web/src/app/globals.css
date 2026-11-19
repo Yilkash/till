@@ -765,3 +765,4 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .segmented button, .chip-check { border-color: #d8d5ce; }
 .money-input::before { color: #9b9a95; }
 .field .help { font-size: 12.5px; font-weight: 400; color: var(--text-muted); line-height: 1.35; }
+.segmented button { padding: 12px 14px; }
