@@ -81,6 +81,7 @@ export const agentVaultAbi = parseAbi([
   "event AgentPaid(address indexed agent, uint256 indexed shopId, bytes32 indexed orderId, uint256 amount)",
   "event ApprovalRequested(uint256 indexed requestId, address indexed agent, uint256 shopId, bytes32 orderId, uint256 amount)",
   "event RequestDecided(uint256 indexed requestId, bool approved)",
+  "event Withdrawn(address indexed to, uint256 amount)",
   "error NotOwner()",
   "error VaultFrozen()",
   "error AgentNotActive(address agent)",

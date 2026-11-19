@@ -27,6 +27,7 @@ const HEADLINE: Record<string, { text: string; cls: string }> = {
   refused: { text: "Not allowed by your limits", cls: "bad" },
   unclear: { text: "Your agent didn't understand", cls: "warn" },
   failed: { text: "Something went wrong", cls: "bad" },
+  duplicate: { text: "Not paid twice", cls: "warn" },
 };
 
 export default function AgentConsole() {

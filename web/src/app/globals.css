@@ -689,3 +689,8 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .btn svg { flex: 0 0 auto; }
 .verified { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: 13px; font-weight: 700; text-decoration: none; }
 .verified:hover { color: var(--good); text-decoration: underline; }
+.activity-row.audit { align-items: flex-start; border-bottom: 1px solid #f1f0ec; border-radius: 0; padding: 14px 4px; }
+.activity-row.audit:last-child { border-bottom: 0; }
+.audit-quote { color: var(--text-2) !important; font-style: italic; overflow-wrap: anywhere; }
+.audit-when { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.audit-when a { font-weight: 600; }

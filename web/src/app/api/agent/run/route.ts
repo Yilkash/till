@@ -17,6 +17,10 @@ import { agentVaultAbi, erc8004Aevum, erc8004IdentityAbi, isAnvilAccount, payInt
 import { agentAccount, scamCheck, understand, type ShopInfo } from "@/lib/agent";
 import { defaultNetwork, networkByChainId } from "@/lib/env";
 import { newOrderId } from "@/lib/orders";
+import { recentDuplicate, recordTask, taskKey } from "@/lib/agentLog";
+
+const DUPLICATE_WINDOW_MS = 5 * 60_000;
+const inFlight = new Map<string, number>();
 
 /**
  * POST /api/agent/run { chainId, vault, task }
@@ -104,6 +108,39 @@ export async function POST(req: Request) {
   const vault = body.vault as Address;
   const task = body.task;
   const steps: Step[] = [];
+
+  // Every answer is logged (the audit trail), and the same order to the same card can't pay twice.
+  const key = taskKey(net.chain.id, vault, task);
+  const finish = (result: { steps: Step[]; outcome: string; tx?: string; shopId?: string; orderId?: string; requestId?: string }) => {
+    inFlight.delete(key);
+    const last = result.steps[result.steps.length - 1];
+    recordTask({
+      at: Date.now(),
+      chainId: net.chain.id,
+      vault: vault.toLowerCase(),
+      key,
+      task: task.replace(/\s+/g, " ").trim().slice(0, 300),
+      outcome: result.outcome,
+      reason: last ? `${last.title}: ${last.detail}` : "",
+      tx: result.tx,
+      shopId: result.shopId,
+      orderId: result.orderId,
+    });
+    return NextResponse.json(result);
+  };
+  if (Date.now() - (inFlight.get(key) ?? 0) < 120_000) {
+    return NextResponse.json({ steps: [{ title: "Check for duplicates", status: "waiting", detail: "This exact order is already being handled. Wait a moment." }], outcome: "duplicate" });
+  }
+  const dup = recentDuplicate(key, DUPLICATE_WINDOW_MS);
+  if (dup) {
+    const mins = Math.max(1, Math.round((Date.now() - dup.at) / 60_000));
+    return finish({
+      steps: [{ title: "Check for duplicates", status: "blocked", detail: `You sent this exact order ${mins} min ago and it ${dup.outcome === "paid" ? "was paid" : "is waiting for your OK"}. It won't be paid twice. To buy again, change the order or wait 5 minutes.` }],
+      outcome: "duplicate",
+      tx: dup.tx,
+    });
+  }
+  inFlight.set(key, Date.now());
   const client = createPublicClient({ chain: net.chain, transport: http() });
   const wallet = createWalletClient({ account: submitter, chain: net.chain, transport: http() });
 
@@ -113,12 +150,12 @@ export async function POST(req: Request) {
       const wallet = await client.readContract({ address: erc8004Aevum.identityRegistry, abi: erc8004IdentityAbi, functionName: "getAgentWallet", args: [erc8004Aevum.tillAgentId] });
       if (wallet.toLowerCase() !== agent.address.toLowerCase()) {
         steps.push({ title: "Check the agent's identity", status: "blocked", detail: `ERC-8004 agent #${erc8004Aevum.tillAgentId} doesn't belong to this agent's key. Nothing was signed.` });
-        return NextResponse.json({ steps, outcome: "blocked" });
+        return finish({ steps, outcome: "blocked" });
       }
       steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in QDay's ERC-8004 registry.` });
     } catch {
       steps.push({ title: "Check the agent's identity", status: "failed", detail: "Couldn't reach the ERC-8004 registry just now. Try again." });
-      return NextResponse.json({ steps, outcome: "failed" });
+      return finish({ steps, outcome: "failed" });
     }
   }
 
@@ -132,7 +169,7 @@ export async function POST(req: Request) {
   const plan = understand(task, shops);
   if (plan.problems.length || !plan.shop || !plan.amount) {
     steps.push({ title: "Read the request", status: "failed", detail: plan.problems.join(" ") });
-    return NextResponse.json({ steps, outcome: "unclear" });
+    return finish({ steps, outcome: "unclear" });
   }
   steps.push({ title: "Read the request", status: "done", detail: `Pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.` });
 
@@ -144,7 +181,7 @@ export async function POST(req: Request) {
       status: check.verdict === "block" ? "blocked" : "waiting",
       detail: check.findings.map((f) => f.text).join(" "),
     });
-    return NextResponse.json({ steps, outcome: check.verdict === "block" ? "blocked" : "review" });
+    return finish({ steps, outcome: check.verdict === "block" ? "blocked" : "review" });
   }
   steps.push({ title: "Check for scams", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}.` });
 
@@ -167,7 +204,7 @@ export async function POST(req: Request) {
     await client.simulateContract(call);
   } catch (e) {
     steps.push({ title: "Check your limits", status: "blocked", detail: vaultReason(e) });
-    return NextResponse.json({ steps, outcome: "refused" });
+    return finish({ steps, outcome: "refused" });
   }
   try {
     const hash = await wallet.writeContract({ ...call, type: "legacy" });
@@ -189,16 +226,16 @@ export async function POST(req: Request) {
         status: "waiting",
         detail: `It's within your weekly limit, but over the amount you want to OK yourself. It's waiting for you on the AI agent page.`,
       });
-      return NextResponse.json({ steps, outcome: "approval", tx: hash, shopId: plan.shop.id.toString(), orderId, requestId });
+      return finish({ steps, outcome: "approval", tx: hash, shopId: plan.shop.id.toString(), orderId, requestId });
     }
     steps.push({
       title: "Check your limits and pay",
       status: "done",
       detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows in their sales as an AI agent payment.`,
     });
-    return NextResponse.json({ steps, outcome: "paid", tx: hash, shopId: plan.shop.id.toString(), orderId });
+    return finish({ steps, outcome: "paid", tx: hash, shopId: plan.shop.id.toString(), orderId });
   } catch (e) {
     steps.push({ title: "Check your limits", status: "failed", detail: vaultReason(e) });
-    return NextResponse.json({ steps, outcome: "failed" });
+    return finish({ steps, outcome: "failed" });
   }
 }

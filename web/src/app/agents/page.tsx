@@ -3,9 +3,9 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Bot, Pause, Play } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Bot, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
 import { useAccount, useConfig, useReadContract, useReadContracts } from "wagmi";
 import { readContract, signTypedData, waitForTransactionReceipt, writeContract } from "wagmi/actions";
@@ -471,6 +471,7 @@ export default function AgentsPage() {
           </section>
         </div>
       )}
+      {vault && <AgentActivity chainId={net.chain.id} vault={vault} shopName={(id) => shops.find((x) => x.id.toString() === id)?.name ?? `shop #${id}`} />}
       {error && (
         <div className="notice bad" role="alert">
           <strong>That didn&apos;t work</strong>
@@ -478,5 +479,117 @@ export default function AgentsPage() {
         </div>
       )}
     </main>
+  );
+}
+
+type HistoryEntry =
+  | { kind: "task"; at: number; task: string; outcome: string; reason: string; tx?: string; shopId?: string; orderId?: string }
+  | { kind: "chain"; at: number | null; event: string; tx: string; args: Record<string, string | boolean> };
+
+const OUTCOME: Record<string, { label: string; cls: string; icon: ReactNode }> = {
+  paid: { label: "Paid", cls: "ok", icon: <Check size={16} strokeWidth={2.5} /> },
+  approval: { label: "Waiting for your OK", cls: "warn", icon: <Hourglass size={15} /> },
+  refused: { label: "Stopped by your limits", cls: "bad", icon: <Ban size={15} /> },
+  blocked: { label: "Stopped: looked like a scam", cls: "bad", icon: <ShieldX size={16} /> },
+  duplicate: { label: "Not paid twice", cls: "warn", icon: <CopyX size={15} /> },
+  unclear: { label: "Didn't understand", cls: "warn", icon: <CircleHelp size={15} /> },
+  failed: { label: "Something went wrong", cls: "bad", icon: <X size={16} /> },
+};
+
+/** The card's audit trail: every task the agent was given (including blocked ones) and every on-chain event. */
+function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: Address; shopName: (id: string) => string }) {
+  const history = useQuery({
+    queryKey: ["agent-history", chainId, vault],
+    refetchInterval: 10_000,
+    queryFn: async () => ((await (await fetch(`/api/agent/history?chainId=${chainId}&vault=${vault}`)).json()) as { entries?: HistoryEntry[] }).entries ?? [],
+  });
+  const usd = (v: string | boolean | undefined) => `$${money(BigInt(String(v ?? "0")))}`;
+  const when = (t: number | null) => (t ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "…");
+
+  function describe(e: Extract<HistoryEntry, { kind: "chain" }>): { title: string; icon: ReactNode; cls: string } | null {
+    switch (e.event) {
+      case "AgentPaid":
+        return { title: `Paid ${usd(e.args.amount)} to ${shopName(String(e.args.shopId))}`, icon: <Check size={16} strokeWidth={2.5} />, cls: "ok" };
+      case "ApprovalRequested":
+        return { title: `Asked for your OK: ${usd(e.args.amount)} to ${shopName(String(e.args.shopId))}`, icon: <Hourglass size={15} />, cls: "warn" };
+      case "RequestDecided":
+        return { title: e.args.approved ? "You approved a payment" : "You declined a payment", icon: e.args.approved ? <Check size={16} /> : <X size={16} />, cls: e.args.approved ? "ok" : "bad" };
+      case "AgentSet":
+        return { title: "Limits saved", icon: <SlidersHorizontal size={15} />, cls: "" };
+      case "AgentRevoked":
+        return { title: "Agent stopped", icon: <Ban size={15} />, cls: "bad" };
+      case "Frozen":
+        return { title: e.args.frozen ? "Card paused" : "Card unpaused", icon: e.args.frozen ? <Pause size={15} /> : <Play size={15} />, cls: "" };
+      case "Withdrawn":
+        return { title: `Took back ${usd(e.args.amount)}`, icon: <ArrowUpFromLine size={15} />, cls: "" };
+      default:
+        return null;
+    }
+  }
+
+  const rows = history.data ?? [];
+  return (
+    <section className="card stack" aria-label="Activity">
+      <div className="row-between">
+        <h2>Activity</h2>
+        <span className="fine">Everything your agent tried, and everything the card did on-chain</span>
+      </div>
+      {history.isLoading ? (
+        <p className="fine">Reading the card&apos;s history…</p>
+      ) : rows.length === 0 ? (
+        <p className="empty">Nothing yet. Give your agent a task to see it here.</p>
+      ) : (
+        <div className="activity">
+          {rows.map((e, i) => {
+            if (e.kind === "task") {
+              const o = OUTCOME[e.outcome] ?? OUTCOME.failed!;
+              const reason = e.reason.includes(": ") ? e.reason.slice(e.reason.indexOf(": ") + 2) : e.reason;
+              return (
+                <div key={`t${i}`} className="activity-row audit">
+                  <span className={`chip ${o.cls}`} aria-hidden="true">
+                    {o.icon}
+                  </span>
+                  <span className="activity-text">
+                    <strong>
+                      {o.label} <span className="tag">Agent task</span>
+                    </strong>
+                    <span className="audit-quote">&ldquo;{e.task}&rdquo;</span>
+                    <span>{reason}</span>
+                  </span>
+                  <span className="audit-when">
+                    {when(e.at)}
+                    {e.tx && (
+                      <a href={`https://explorer-test.qday.info/tx/${e.tx}`} target="_blank" rel="noreferrer">
+                        Proof
+                      </a>
+                    )}
+                  </span>
+                </div>
+              );
+            }
+            const d = describe(e);
+            if (!d) return null;
+            return (
+              <div key={`c${i}`} className="activity-row audit">
+                <span className={`chip ${d.cls}`} aria-hidden="true">
+                  {d.icon}
+                </span>
+                <span className="activity-text">
+                  <strong>
+                    {d.title} <span className="tag">On-chain</span>
+                  </strong>
+                </span>
+                <span className="audit-when">
+                  {when(e.at)}
+                  <a href={`https://explorer-test.qday.info/tx/${e.tx}`} target="_blank" rel="noreferrer">
+                    Proof
+                  </a>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

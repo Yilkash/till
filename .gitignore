@@ -16,3 +16,6 @@ contracts/broadcast/
 
 .DS_Store
 .env.deploy
+
+# Till server data (agent task log)
+.data/
