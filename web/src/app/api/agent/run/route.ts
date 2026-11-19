@@ -14,7 +14,8 @@ import {
 } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { agentVaultAbi, erc8004Aevum, erc8004IdentityAbi, isAnvilAccount, payIntentTypedData, tillRegistryAbi, TUSD8_DECIMALS } from "@aevum-kit/aevum";
-import { agentAccount, scamCheck, understand, type ShopInfo } from "@/lib/agent";
+import { agentAccount, type ShopInfo } from "@/lib/agent";
+import { agentModel, analyse } from "@/lib/agentBrain";
 import { defaultNetwork, networkByChainId } from "@/lib/env";
 import { newOrderId } from "@/lib/orders";
 import { recentDuplicate, recordTask, taskKey } from "@/lib/agentLog";
@@ -166,22 +167,27 @@ export async function POST(req: Request) {
     const s = await client.readContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shop", args: [i] });
     shops.push({ id: i, name: s.name, payout: s.payout, active: s.active });
   }
-  const plan = understand(task, shops);
+  const { plan, check, source, summary, note } = await analyse(task, shops);
+  const reader = source === "ai" ? `Read by AI (${agentModel()})` : "Read with basic rules";
+
+  // 2. Check for tricks first: a scam is a scam even when the request is unclear.
+  if (check.verdict === "block") {
+    steps.push({ title: "Read the request", status: "done", detail: `${reader}${summary ? `: ${summary}` : "."}${note ? ` ${note}` : ""}` });
+    steps.push({ title: "Check for scams", status: "blocked", detail: check.findings.map((f) => f.text).join(" ") });
+    return finish({ steps, outcome: "blocked" });
+  }
   if (plan.problems.length || !plan.shop || !plan.amount) {
-    steps.push({ title: "Read the request", status: "failed", detail: plan.problems.join(" ") });
+    steps.push({ title: "Read the request", status: "failed", detail: `${plan.problems.join(" ")}${note ? ` ${note}` : ""}` });
     return finish({ steps, outcome: "unclear" });
   }
-  steps.push({ title: "Read the request", status: "done", detail: `Pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.` });
-
-  // 2. Check for tricks
-  const check = scamCheck(task, plan);
-  if (check.verdict !== "pass") {
-    steps.push({
-      title: "Check for scams",
-      status: check.verdict === "block" ? "blocked" : "waiting",
-      detail: check.findings.map((f) => f.text).join(" "),
-    });
-    return finish({ steps, outcome: check.verdict === "block" ? "blocked" : "review" });
+  steps.push({
+    title: "Read the request",
+    status: "done",
+    detail: `${reader}: pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.${note ? ` ${note}` : ""}`,
+  });
+  if (check.verdict === "review") {
+    steps.push({ title: "Check for scams", status: "waiting", detail: check.findings.map((f) => f.text).join(" ") });
+    return finish({ steps, outcome: "review" });
   }
   steps.push({ title: "Check for scams", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}.` });
 

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aevum-kit/aevum": "workspace:*",
+    "@anthropic-ai/sdk": "1.5.0",
     "@privy-io/react-auth": "3.52.0",
     "@privy-io/wagmi": "4.0.20",
     "@solana-program/memo": "^0.8.0",
@@ -25,7 +26,8 @@
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "viem": "2.57.12",
-    "wagmi": "2.19.5"
+    "wagmi": "2.19.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
