@@ -3,7 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Sparkles, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Ban, Nfc, Sparkles, Check, CircleHelp, CopyX, Hourglass, Pause, Play, ShieldX, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -98,6 +98,7 @@ export default function AgentsPage() {
   const [onceHours, setOnceHours] = useState("24");
   const [allowed, setAllowed] = useState<Record<string, boolean>>({});
   const [fund, setFund] = useState("1");
+  const [moneyMode, setMoneyMode] = useState<"add" | "take" | null>(null);
   const myBalanceRead = useReadContract({
     address: TUSD8_ADDRESS,
     abi: erc20Abi,
@@ -367,7 +368,7 @@ export default function AgentsPage() {
       <div className="page-head no-rule">
         <div>
           <p className="eyebrow">AI agent</p>
-          <h1>{vault ? "Your agent's spending card" : "Give your AI agent a spending card"}</h1>
+          <h1>{vault ? "Your agent's card" : "Give your AI agent a spending card"}</h1>
           {identity.data?.verified && (
             <a
               className="verified"
@@ -406,52 +407,91 @@ export default function AgentsPage() {
       ) : (
         <div className="row">
           <section className="stack" style={{ flex: "1 1 360px" }} aria-label="Spending card">
-            <div className={`spend-card${frozen ? " frozen" : ""}`}>
-              <div className="row-between">
-                <span className="label">{frozen ? "Paused: your agent can't pay" : "Left to spend this week"}</span>
-                <button
-                  type="button"
-                  className="card-pause"
-                  disabled={Boolean(busy)}
-                  onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
-                >
-                  {frozen ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />} {busy === "freeze" ? "Saving…" : frozen ? "Unpause" : "Pause"}
-                </button>
-              </div>
-              <div className="big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</div>
-              {policy?.active && (
-                <div className="progress" aria-hidden="true">
-                  <span style={{ width: `${spentPct}%` }} />
-                </div>
-              )}
-              <div className="meta">
-                <span>On the card: ${balance !== undefined ? money(balance) : "…"}</span>
-                <span>
-                  {policy?.active ? `Works until ${new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "No agent yet"}
+            <div className={`agent-card${frozen ? " frozen" : ""}`} aria-label="Agent card">
+              <div className="ac-top">
+                <span className="ac-brand">
+                  <i>T</i>Till.
                 </span>
+                <span className="ac-kind">{frozen ? "PAUSED" : policy?.active && policy.periodSeconds >= ONCE_PERIOD ? "ONE-TIME CARD" : "AGENT CARD"}</span>
+              </div>
+              <div className="ac-number">••••&nbsp; ••••&nbsp; ••••&nbsp; {vault.slice(-4).toUpperCase()}</div>
+              <div className="ac-mid">
+                <div className="ac-field">
+                  <span>WORKS UNTIL</span>
+                  <strong>
+                    {policy?.active
+                      ? new Date(Number(policy.validUntil) * 1000).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit" })
+                      : "--/--"}
+                  </strong>
+                </div>
+                <div className="ac-field">
+                  <span>AGENT</span>
+                  <strong>#{identity.data?.agentId ?? "—"}</strong>
+                </div>
+              </div>
+              <div className="ac-bottom">
+                <div className="ac-field">
+                  <span>CARDHOLDER</span>
+                  <strong>Till Shopping Agent</strong>
+                </div>
+                <Nfc className="ac-nfc" size={30} strokeWidth={1.6} aria-hidden />
               </div>
             </div>
 
-            <div className="card money-row">
-              <span className="money-input">
-                <input className="field-input" inputMode="decimal" aria-label="Amount" value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
-              </span>
-              <button
-                type="button"
-                className="btn"
-                disabled={Boolean(busy) || !fund}
-                onClick={() => void send("fund", () => w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] }))}
-              >
-                <ArrowDownToLine size={16} aria-hidden /> {busy === "fund" ? "Adding…" : "Add money"}
+            <div className="ac-actions">
+              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => setMoneyMode(moneyMode === "add" ? null : "add")}>
+                <ArrowDownToLine size={16} aria-hidden /> Add money
+              </button>
+              <button type="button" className="btn ghost" disabled={Boolean(busy)} onClick={() => setMoneyMode(moneyMode === "take" ? null : "take")}>
+                <ArrowUpFromLine size={16} aria-hidden /> Take back
               </button>
               <button
                 type="button"
                 className="btn ghost"
-                disabled={Boolean(busy) || !fund || !address}
-                onClick={() => void send("withdraw", () => w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }))}
+                disabled={Boolean(busy)}
+                onClick={() => void send("freeze", () => w({ address: vault, abi: agentVaultAbi, functionName: "setFrozen", args: [!frozen] }))}
               >
-                <ArrowUpFromLine size={16} aria-hidden /> {busy === "withdraw" ? "Taking back…" : "Take back"}
+                {frozen ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />} {busy === "freeze" ? "Saving…" : frozen ? "Unpause" : "Pause"}
               </button>
+            </div>
+
+            {moneyMode && (
+              <div className="card money-row">
+                <span className="money-input">
+                  <input className="field-input" inputMode="decimal" aria-label="Amount" autoFocus value={fund} onChange={(e) => setFund(e.target.value.replace(/[^\d.]/g, ""))} />
+                </span>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={Boolean(busy) || !(Number(fund) > 0) || (moneyMode === "take" && !address)}
+                  onClick={() =>
+                    void send(moneyMode === "add" ? "fund" : "withdraw", () =>
+                      moneyMode === "add"
+                        ? w({ address: TUSD8_ADDRESS, abi: erc20Abi, functionName: "transfer", args: [vault, parseUnits(fund, 6)] })
+                        : w({ address: vault, abi: agentVaultAbi, functionName: "withdraw", args: [address, parseUnits(fund, 6)] }),
+                    ).then(() => setMoneyMode(null))
+                  }
+                >
+                  {busy === "fund" ? "Adding…" : busy === "withdraw" ? "Taking back…" : moneyMode === "add" ? "Add to card" : "Take back"}
+                </button>
+                <button type="button" className="btn ghost" onClick={() => setMoneyMode(null)}>
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            <div className="card ac-balance">
+              <span className="fine">{policy?.active && policy.periodSeconds >= ONCE_PERIOD ? "Left on this one-time card" : "Left to spend this week"}</span>
+              <strong className="money-big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</strong>
+              {policy?.active && (
+                <div className="progress" style={{ marginTop: 8 }} aria-hidden="true">
+                  <span style={{ width: `${spentPct}%` }} />
+                </div>
+              )}
+              <span className="fine" style={{ marginTop: 6 }}>
+                On the card: ${balance !== undefined ? money(balance) : "…"}
+                {myBalance !== undefined ? ` · in your wallet: $${money(myBalance)}` : ""}
+              </span>
             </div>
 
             {pending.length > 0 && (
