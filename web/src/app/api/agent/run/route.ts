@@ -13,7 +13,7 @@ import {
   type Hex,
 } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { agentVaultAbi, isAnvilAccount, payIntentTypedData, tillRegistryAbi, TUSD8_DECIMALS } from "@aevum-kit/aevum";
+import { agentVaultAbi, erc8004Aevum, erc8004IdentityAbi, isAnvilAccount, payIntentTypedData, tillRegistryAbi, TUSD8_DECIMALS } from "@aevum-kit/aevum";
 import { agentAccount, scamCheck, understand, type ShopInfo } from "@/lib/agent";
 import { defaultNetwork, networkByChainId } from "@/lib/env";
 import { newOrderId } from "@/lib/orders";
@@ -106,6 +106,21 @@ export async function POST(req: Request) {
   const steps: Step[] = [];
   const client = createPublicClient({ chain: net.chain, transport: http() });
   const wallet = createWalletClient({ account: submitter, chain: net.chain, transport: http() });
+
+  // 0. Who is paying: the agent's identity must check out in QDay's ERC-8004 registry.
+  if (net.chain.id === 44005) {
+    try {
+      const wallet = await client.readContract({ address: erc8004Aevum.identityRegistry, abi: erc8004IdentityAbi, functionName: "getAgentWallet", args: [erc8004Aevum.tillAgentId] });
+      if (wallet.toLowerCase() !== agent.address.toLowerCase()) {
+        steps.push({ title: "Check the agent's identity", status: "blocked", detail: `ERC-8004 agent #${erc8004Aevum.tillAgentId} doesn't belong to this agent's key. Nothing was signed.` });
+        return NextResponse.json({ steps, outcome: "blocked" });
+      }
+      steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in QDay's ERC-8004 registry.` });
+    } catch {
+      steps.push({ title: "Check the agent's identity", status: "failed", detail: "Couldn't reach the ERC-8004 registry just now. Try again." });
+      return NextResponse.json({ steps, outcome: "failed" });
+    }
+  }
 
   // 1. Understand
   const count = await client.readContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shopCount" });

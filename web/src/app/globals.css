@@ -687,3 +687,5 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 .app-main table.sales th { font-weight: 500; }
 .app-main .tag.agent { background: var(--accent-soft); }
 .btn svg { flex: 0 0 auto; }
+.verified { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: 13px; font-weight: 700; text-decoration: none; }
+.verified:hover { color: var(--good); text-decoration: underline; }

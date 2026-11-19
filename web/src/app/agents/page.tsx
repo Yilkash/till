@@ -3,7 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { addressUrl, agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, Bot, Pause, Play } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Bot, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -50,6 +50,10 @@ export default function AgentsPage() {
   const demoAgent = useQuery({
     queryKey: ["demo-agent"],
     queryFn: async () => ((await (await fetch("/api/agent")).json()) as { address: Address | null }).address,
+  });
+  const identity = useQuery({
+    queryKey: ["demo-agent-identity"],
+    queryFn: async () => ((await (await fetch("/api/agent")).json()) as { erc8004?: { registry: string; agentId: string; verified: boolean } }).erc8004 ?? null,
   });
   const [agentInput, setAgentInput] = useState("");
   useEffect(() => {
@@ -289,6 +293,17 @@ export default function AgentsPage() {
         <div>
           <p className="eyebrow">AI agent</p>
           <h1>{vault ? "Your agent's spending card" : "Give your AI agent a spending card"}</h1>
+          {identity.data?.verified && (
+            <a
+              className="verified"
+              href={`https://explorer-test.qday.info/token/${identity.data.registry}/instance/${identity.data.agentId}`}
+              target="_blank"
+              rel="noreferrer"
+              title="Registered in QDay's ERC-8004 agent identity registry"
+            >
+              <BadgeCheck size={16} aria-hidden /> Verified agent #{identity.data.agentId} · ERC-8004
+            </a>
+          )}
           <p className="lede">
             Your agent can buy from your suppliers with this card. It can never spend more than you allow, only at shops you pick, and big payments wait for your OK.
           </p>

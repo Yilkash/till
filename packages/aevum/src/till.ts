@@ -125,3 +125,15 @@ export function payIntentTypedData(
     message,
   };
 }
+
+/** QDay's ERC-8004 Identity Registry (v2.0.0) on Aevum testnet, and Till's demo agent registered in it. */
+export const erc8004Aevum = {
+  identityRegistry: "0xF45E7f39Caba1d2055f613970575a7e7069636Be" as Address,
+  tillAgentId: 1696n,
+} as const;
+
+export const erc8004IdentityAbi = parseAbi([
+  "function ownerOf(uint256 agentId) view returns (address)",
+  "function tokenURI(uint256 agentId) view returns (string)",
+  "function getAgentWallet(uint256 agentId) view returns (address)",
+]);
