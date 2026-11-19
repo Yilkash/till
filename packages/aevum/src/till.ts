@@ -4,7 +4,9 @@ import { parseAbi, type Address } from "viem";
 export const tillAevum = {
   registry: "0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993" as Address,
   till: "0xFa2480926aB9532fFa22978def76a075065fEb7B" as Address,
-  vaultFactory: "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78" as Address,
+  vaultFactory: "0x064808553bF5BcbF008190b65e07D20142E30A5d" as Address,
+  /** Earlier factories, newest first: their vaults still work and the app still finds them. */
+  previousVaultFactories: ["0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78", "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0"] as Address[],
   deployBlock: 3407380n,
 } as const;
 

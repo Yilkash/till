@@ -12,9 +12,12 @@ import { readContract, signTypedData, waitForTransactionReceipt, writeContract }
 import { explain } from "@/lib/errors";
 import { money, orderLabel, short } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
+import { useMyVault } from "@/lib/vault";
 import { useShops } from "@/lib/shops";
 
 const DAY = 86_400;
+/** A one-time card's budget period: longer than any expiry, so the budget never refills. */
+const ONCE_PERIOD = 400 * DAY;
 const permitAbi = parseAbi(["function nonces(address owner) view returns (uint256)"]);
 const PERMIT_TYPES = {
   Permit: [
@@ -36,16 +39,8 @@ export default function AgentsPage() {
   const onChain = isConnected && chainId === net.chain.id;
   const { shops } = useShops();
 
-  const vaults = useReadContract({
-    address: net.vaultFactory,
-    abi: agentVaultFactoryAbi,
-    functionName: "vaultsOf",
-    args: address ? [address] : undefined,
-    chainId: net.chain.id,
-    query: { enabled: Boolean(net.vaultFactory && address) },
-  });
-  const list = vaults.data as readonly Address[] | undefined;
-  const vault = list && list.length ? list[list.length - 1] : undefined;
+  const vaults = useMyVault();
+  const vault = vaults.vault;
 
   const demoAgent = useQuery({
     queryKey: ["demo-agent"],
@@ -96,6 +91,11 @@ export default function AgentsPage() {
   const [cap, setCap] = useState("2");
   const [approveAbove, setApproveAbove] = useState("1");
   const [days, setDays] = useState("30");
+  // "ongoing": weekly budget. "once": one purchase at one shop, up to one amount, for a few hours.
+  const [mode, setMode] = useState<"ongoing" | "once">("ongoing");
+  const [onceShop, setOnceShop] = useState("");
+  const [onceAmount, setOnceAmount] = useState("1");
+  const [onceHours, setOnceHours] = useState("24");
   const [allowed, setAllowed] = useState<Record<string, boolean>>({});
   const [fund, setFund] = useState("1");
   const myBalanceRead = useReadContract({
@@ -128,6 +128,14 @@ export default function AgentsPage() {
     if (key === loadedFor) return;
     setLoadedFor(key);
     if (!policy.active) return;
+    if (policy.periodSeconds >= ONCE_PERIOD) {
+      setMode("once");
+      setOnceAmount(formatUnits(policy.maxPerPayment, 6));
+      setOnceShop(shops.find((s, i) => allowedReads.data![i]?.result === true)?.id.toString() ?? "");
+      setOnceHours(String(Math.max(1, Math.ceil((Number(policy.validUntil) - Date.now() / 1000) / 3600))));
+      return;
+    }
+    setMode("ongoing");
     setBudget(formatUnits(policy.budgetPerPeriod, 6));
     setCap(formatUnits(policy.maxPerPayment, 6));
     setApproveAbove(formatUnits(policy.approvalAbove, 6));
@@ -157,6 +165,22 @@ export default function AgentsPage() {
   const w = (args: any) => writeContract(config, { ...args, chainId: net.chain.id, type: "legacy" });
 
   function buildRules() {
+    if (mode === "once") {
+      // One purchase: budget = cap = the amount, one shop, expires in hours, never refills before then.
+      const amount = parseUnits(onceAmount || "0", 6);
+      return {
+        policy: {
+          active: true,
+          anyShop: false,
+          validUntil: BigInt(Math.floor(Date.now() / 1000) + Math.max(1, Number(onceHours || "24")) * 3600),
+          periodSeconds: BigInt(ONCE_PERIOD),
+          maxPerPayment: amount,
+          budgetPerPeriod: amount,
+          approvalAbove: amount,
+        },
+        shopIds: onceShop ? [BigInt(onceShop)] : [],
+      };
+    }
     const shopIds = Object.entries(allowed)
       .filter(([, on]) => on)
       .map(([id]) => BigInt(id));
@@ -174,6 +198,10 @@ export default function AgentsPage() {
 
   function saveRules() {
     if (!vault || !agent) return;
+    if (mode === "once" && !onceShop) {
+      setError("Pick the shop for the one-time card.");
+      return;
+    }
     const { policy, shopIds } = buildRules();
     void send("rules", () => w({ address: vault, abi: agentVaultAbi, functionName: "setAgent", args: [agent, policy, shopIds] }));
   }
@@ -181,6 +209,10 @@ export default function AgentsPage() {
   /** Open the vault, give the agent its rules and move money in: one signature and one transaction. */
   function setUp() {
     if (!agent || !address || !net.vaultFactory) return;
+    if (mode === "once" && !onceShop) {
+      setError("Pick the shop for the one-time card.");
+      return;
+    }
     const { policy, shopIds } = buildRules();
     if (policy.maxPerPayment > policy.budgetPerPeriod) {
       setError("Max per payment can't be more than the weekly budget.");
@@ -221,6 +253,45 @@ export default function AgentsPage() {
 
   const ruleFields = (
     <>
+      <div className="segmented" role="radiogroup" aria-label="Card type">
+        <button type="button" role="radio" aria-checked={mode === "ongoing"} onClick={() => setMode("ongoing")}>
+          Ongoing card
+          <span>Weekly budget</span>
+        </button>
+        <button type="button" role="radio" aria-checked={mode === "once"} onClick={() => setMode("once")}>
+          One-time card
+          <span>One purchase, then done</span>
+        </button>
+      </div>
+      {mode === "once" ? (
+        <>
+          <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+            <label className="field">
+              <span>Up to</span>
+              <span className="money-input">
+                <input inputMode="decimal" value={onceAmount} onChange={(e) => setOnceAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+              </span>
+            </label>
+            <label className="field">
+              <span>Works for (hours)</span>
+              <input inputMode="numeric" value={onceHours} onChange={(e) => setOnceHours(e.target.value.replace(/\D/g, ""))} />
+            </label>
+          </div>
+          <div className="field">
+            <span>At this shop only</span>
+            <div className="row" style={{ gap: 8 }}>
+              {shops.map((x) => (
+                <label key={x.id.toString()} className="chip-check">
+                  <input type="radio" name="once-shop" checked={onceShop === x.id.toString()} onChange={() => setOnceShop(x.id.toString())} />
+                  {x.name}
+                </label>
+              ))}
+            </div>
+          </div>
+          <p className="fine">Your agent can spend up to this amount at this shop, once. When it&apos;s spent or the time runs out, the card stops working. Enforced on-chain.</p>
+        </>
+      ) : (
+      <>
       <div className="grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
         <label className="field">
           <span>Weekly spending limit</span>
@@ -258,6 +329,8 @@ export default function AgentsPage() {
           ))}
         </div>
       </div>
+      </>
+      )}
     </>
   );
 
@@ -429,7 +502,26 @@ export default function AgentsPage() {
 
           <section className="card stack" style={{ flex: "1.2 1 420px" }} aria-label="Limits">
             <h2>Limits</h2>
-            {policy?.active ? (
+            {policy?.active && policy.periodSeconds >= ONCE_PERIOD ? (
+              <div className="rule-list">
+                <div>
+                  <span>One-time card</span>
+                  <strong>{remaining === 0n ? "Used" : "Ready"}</strong>
+                </div>
+                <div>
+                  <span>Up to</span>
+                  <strong>${money(policy.maxPerPayment)}</strong>
+                </div>
+                <div>
+                  <span>At</span>
+                  <strong style={{ fontSize: 15 }}>{allowedNames.join(", ") || "One shop"}</strong>
+                </div>
+                <div>
+                  <span>Until</span>
+                  <strong style={{ fontSize: 15 }}>{new Date(Number(policy.validUntil) * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</strong>
+                </div>
+              </div>
+            ) : policy?.active ? (
               <div className="rule-list">
                 <div>
                   <span>Each week</span>

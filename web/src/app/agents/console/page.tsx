@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import type { Address } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 import { useNetwork } from "@/lib/network";
+import { useMyVault } from "@/lib/vault";
 import { useShops } from "@/lib/shops";
 
 type Step = { title: string; status: "done" | "blocked" | "waiting" | "failed"; detail: string };
@@ -34,16 +35,8 @@ export default function AgentConsole() {
   const { net } = useNetwork();
   const { address } = useAccount();
   const { shops } = useShops();
-  const vaults = useReadContract({
-    address: net.vaultFactory,
-    abi: agentVaultFactoryAbi,
-    functionName: "vaultsOf",
-    args: address ? [address] : undefined,
-    chainId: net.chain.id,
-    query: { enabled: Boolean(net.vaultFactory && address) },
-  });
-  const list = vaults.data as readonly Address[] | undefined;
-  const vault = list && list.length ? list[list.length - 1] : undefined;
+  const vaults = useMyVault();
+  const vault = vaults.vault;
 
   const shop = shops.find((s) => s.active) ?? shops[0];
   const name = shop?.name ?? "Shoe Vendor";

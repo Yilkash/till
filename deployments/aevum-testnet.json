@@ -6,16 +6,17 @@
   "tUSD8": "0x456569838f1d43009A91ebA4263147Afd7233483",
   "TillRegistry": "0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993",
   "Till": "0xFa2480926aB9532fFa22978def76a075065fEb7B",
-  "AgentVaultFactory": "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78",
+  "AgentVaultFactory": "0x064808553bF5BcbF008190b65e07D20142E30A5d",
   "deployer": "0xC31eb75D40fcFFe80467486BEba8b2F6210A2c9d",
   "deployedAt": "2026-11-17",
   "deployBlock": 3407380,
   "AgentVaultFactoryV1": "0xB3C7E6250D4b8ac0953AE552299C9a74Dc81baD0",
-  "notes": "AgentVaultFactory redeployed 2026-11-18: one-transaction setup (createVaultWithAgent) and agent shop lists that are really replaced. V1 vaults keep working but aren't listed in the app.",
+  "notes": "AgentVaultFactory redeployed 2026-11-18: one-transaction setup (createVaultWithAgent) and agent shop lists that are really replaced. V1 vaults keep working but aren't listed in the app. Redeployed 2026-11-19 (V3): saving new limits starts a fresh budget, which makes one-time cards work. V1/V2 vaults keep working and the app still lists them.",
   "ERC8004IdentityRegistry": "0xF45E7f39Caba1d2055f613970575a7e7069636Be",
   "tillAgent": {
     "address": "0x7eEbC97bb7EDb18F9602FB7962c9152fCc3223F9",
     "erc8004AgentId": 1696,
     "registerTx": "0x83b686f9caa2aa285a85ddfaba3553fdd434fb6bf1cb3055db46c8ca53e63ce3"
-  }
+  },
+  "AgentVaultFactoryV2": "0xBC71F1Ba9a171c6aC56B7a6183Eef161eBAbAd78"
 }

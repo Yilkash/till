@@ -71,7 +71,7 @@ function vaultReason(e: unknown): string {
       if (n === "AgentExpired") return "The card has expired for this agent. Set new limits to renew it.";
       if (n === "ShopNotAllowed") return "This shop isn't on the list of places your agent may buy from.";
       if (n === "OverPaymentCap") return `That's more than your agent may pay at once (your limit is ${usd(args[0])}).`;
-      if (n === "OverBudget") return `That's over this week's limit (${usd(args[0])} left).`;
+      if (n === "OverBudget") return `That's more than your agent has left to spend on this card (${usd(args[0])} left).`;
       if (n === "BadSignature") return "The request didn't come from your agent.";
       if (n === "IntentExpired") return "The request took too long and expired. Try again.";
       if (n === "ShopPaused") return "The shop is paused.";
