@@ -766,3 +766,4 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .money-input::before { color: #9b9a95; }
 .field .help { font-size: 12.5px; font-weight: 400; color: var(--text-muted); line-height: 1.35; }
 .segmented button { padding: 12px 14px; }
+.paid-mark.wait { background: #f2f2f0; color: #111; border-color: #e3e1dc; }

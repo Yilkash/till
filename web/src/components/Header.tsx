@@ -30,7 +30,7 @@ export function Header() {
   const { net, select, switchingTo, switchError } = useNetwork();
   const wrongNetwork = isConnected && chainId !== net.chain.id && !switchingTo;
   // A customer paying at a shop sees only the brand: no shop menu, no network picker.
-  const customer = pathname.startsWith("/pay/") || pathname.startsWith("/receipt/");
+  const customer = pathname.startsWith("/pay/") || pathname.startsWith("/receipt/") || pathname.startsWith("/bill/");
   if (customer) {
     return (
       <header className="topbar">

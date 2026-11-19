@@ -26,7 +26,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { ready, authenticated, user, logout } = usePrivy();
-  const customer = pathname.startsWith("/pay/") || pathname.startsWith("/receipt/");
+  const customer = pathname.startsWith("/pay/") || pathname.startsWith("/receipt/") || pathname.startsWith("/bill/");
   if (!ready || !authenticated || customer) {
     return (
       <>

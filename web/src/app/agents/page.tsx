@@ -468,6 +468,8 @@ export default function AgentsPage() {
               </p>
             </div>
 
+            {vault && <BillLink chainId={net.chain.id} vault={vault} />}
+
             <div className="card stack">
               <h2>Waiting for your OK</h2>
               {pending.length === 0 ? (
@@ -570,7 +572,7 @@ export default function AgentsPage() {
 }
 
 type HistoryEntry =
-  | { kind: "task"; at: number; task: string; outcome: string; reason: string; tx?: string; shopId?: string; orderId?: string }
+  | { kind: "task"; at: number; task: string; outcome: string; reason: string; tx?: string; shopId?: string; orderId?: string; source?: string }
   | { kind: "chain"; at: number | null; event: string; tx: string; args: Record<string, string | boolean> };
 
 const OUTCOME: Record<string, { label: string; cls: string; icon: ReactNode }> = {
@@ -638,7 +640,7 @@ function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: A
                   </span>
                   <span className="activity-text">
                     <strong>
-                      {o.label} <span className="tag">Agent task</span>
+                      {o.label} <span className="tag">{e.source === "inbox" ? "From bill link" : "Agent task"}</span>
                     </strong>
                     <span className="audit-quote">&ldquo;{e.task}&rdquo;</span>
                     <span>{reason}</span>
@@ -678,5 +680,43 @@ function AgentActivity({ chainId, vault, shopName }: { chainId: number; vault: A
         </div>
       )}
     </section>
+  );
+}
+
+/** The card's bill link: suppliers send bills here and the agent handles them on its own. */
+function BillLink({ chainId, vault }: { chainId: number; vault: Address }) {
+  const link = useQuery({
+    queryKey: ["bill-link", chainId, vault],
+    queryFn: async () => ((await (await fetch(`/api/inbox/link?chainId=${chainId}&vault=${vault}`)).json()) as { token?: string }).token ?? null,
+  });
+  const [copied, setCopied] = useState(false);
+  const url = link.data && typeof window !== "undefined" ? `${window.location.origin}/bill/${link.data}` : "";
+  return (
+    <div className="card stack">
+      <div>
+        <h2>Bill link</h2>
+        <p className="fine" style={{ marginTop: 4 }}>
+          Give this to your suppliers. Your agent pays their bills on its own, within your limits.
+        </p>
+      </div>
+      <div className="row" style={{ gap: 8 }}>
+        <input className="inline-input mono" readOnly value={url || "…"} aria-label="Bill link" onFocus={(e) => e.target.select()} />
+        <button
+          type="button"
+          className="btn small"
+          disabled={!url}
+          onClick={() => {
+            void navigator.clipboard?.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? "Copied" : "Copy"}
+        </button>
+        <a className="btn small ghost" href={url || undefined} target="_blank" rel="noreferrer">
+          Open
+        </a>
+      </div>
+    </div>
   );
 }

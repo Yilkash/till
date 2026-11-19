@@ -19,6 +19,7 @@ export interface AgentTask {
   tx?: string;
   shopId?: string;
   orderId?: string;
+  source?: "console" | "inbox";
 }
 
 const FILE = resolve(process.env.AGENT_LOG_FILE ?? ".data/agent-log.jsonl");
