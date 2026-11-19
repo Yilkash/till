@@ -2,6 +2,9 @@
 
 import { usePrivy } from "@privy-io/react-auth";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useAccount } from "wagmi";
 import { FeatureIcon } from "@/components/FeatureIcon";
 import { PaymentPreview } from "@/components/PaymentPreview";
 import { LoginButton } from "@/components/LoginButton";
@@ -19,8 +22,25 @@ export default function Home() {
   const { mine, isLoading } = useShops();
   const { selected } = useSelectedShop(mine);
   const { sold, count, rows, fromAgents } = useSales(selected);
+  const { address } = useAccount();
+  const router = useRouter();
+  // Logged in: wait for the wallet and the shop list, then show the dashboard,
+  // or send someone without a shop straight to setting one up.
+  const loggedIn = ready && authenticated;
+  const shopsKnown = loggedIn && Boolean(address) && !isLoading;
+  useEffect(() => {
+    if (shopsKnown && mine.length === 0) router.replace("/shops");
+  }, [shopsKnown, mine.length, router]);
 
-  if (ready && authenticated && !isLoading && selected) {
+  if (loggedIn && (!shopsKnown || !selected)) {
+    return (
+      <main className="shell">
+        <p className="empty">{shopsKnown ? "Taking you to set up your shop…" : "Loading your shop…"}</p>
+      </main>
+    );
+  }
+
+  if (loggedIn && selected) {
     const first = user?.google?.name?.split(" ")[0] ?? user?.email?.address?.split("@")[0];
     return (
       <main className="shell">
