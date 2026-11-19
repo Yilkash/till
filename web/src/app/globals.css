@@ -553,3 +553,9 @@ main.landing { gap: 0; padding-top: 0; padding-bottom: 0; position: relative; }
 /* Only the current page gets a box (blue); hovering just darkens the text. */
 .nav.pill a:hover { background: transparent; color: var(--text); }
 .nav.pill a[aria-current="page"], .nav.pill a[aria-current="page"]:hover { background: var(--accent-soft); color: var(--accent); }
+/* No outlined containers in the top bar: plain menu links, current page in blue; the account is plain text. */
+.nav.pill { background: transparent; border: 0; box-shadow: none; padding: 0; gap: 6px; }
+.nav.pill a, .nav.pill a:hover { background: transparent; }
+.nav.pill a[aria-current="page"], .nav.pill a[aria-current="page"]:hover { background: transparent; color: var(--accent); font-weight: 700; }
+.topbar .account > .btn.ghost { border: 0; background: transparent; box-shadow: none; padding-inline: 4px; font-weight: 700; }
+.topbar .account > .btn.ghost:hover { background: transparent; color: var(--accent); }
