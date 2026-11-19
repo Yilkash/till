@@ -15,7 +15,7 @@ const tour = [
   { href: "/#safety", label: "Safety" },
 ];
 const links = [
-  { href: "/", label: "Home" },
+  { href: "/", label: "Dashboard" },
   { href: "/till", label: "Take a payment" },
   { href: "/dashboard", label: "Sales" },
   { href: "/agents", label: "AI agent" },

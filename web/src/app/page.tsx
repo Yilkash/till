@@ -45,7 +45,7 @@ export default function Home() {
     ];
     return (
       <main className="shell">
-        <h1 className="visually-hidden">Home</h1>
+        <h1 className="visually-hidden">Dashboard</h1>
 
         <section className="card flush">
           <div className="money-main">
