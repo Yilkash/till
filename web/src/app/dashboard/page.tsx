@@ -117,12 +117,15 @@ export default function DashboardPage() {
         </p>
       ) : (
         <>
-          <div className="stats">
-            <div className="stat" style={{ background: "var(--tile-sky)" }}><span>Sold today</span><strong>${money(sold)}</strong><small>{count} sale{count === 1 ? "" : "s"}</small></div>
-            <div className="stat" style={{ background: "var(--tile-peach)" }}><span>Given back today</span><strong>${money(refunded)}</strong></div>
-            <div className="stat" style={{ background: "var(--tile-mint)" }}><span>You keep today</span><strong>${money(sold - refunded)}</strong></div>
-            <div className="stat" style={{ background: "var(--tile-lemon)" }}><span>From AI agents</span><strong>${money(fromAgents)}</strong></div>
-          </div>
+          <section className="card flush" aria-label="Today">
+            <div className="money-main">
+              <span className="money-label">You keep today</span>
+              <strong className="money-big">${money(sold - refunded)}</strong>
+              <span className="money-sub">
+                {count} sale{count === 1 ? "" : "s"} · ${money(refunded)} given back · ${money(fromAgents)} from AI agents
+              </span>
+            </div>
+          </section>
 
           <section className="card stack" aria-label="All payments">
             <div className="row-between">
