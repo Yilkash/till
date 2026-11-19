@@ -13,7 +13,7 @@ const ic = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: 
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: <svg {...ic}><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></svg> },
-  { href: "/till", label: "Take a payment", icon: <svg {...ic}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg> },
+  { href: "/till", label: "Checkout", icon: <svg {...ic}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" /></svg> },
   { href: "/dashboard", label: "Sales", icon: <svg {...ic}><path d="M4 19h16M7 15l4-4 3 3 5-6" /></svg> },
   { href: "/agents", label: "AI agent", icon: <svg {...ic}><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9 13h.01M15 13h.01M10 16h4" /></svg> },
   { href: "/shops", label: "My shop", icon: <svg {...ic}><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5V20h16V9.5M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5M10 20v-4h4v4" /></svg> },

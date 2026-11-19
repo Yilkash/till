@@ -189,7 +189,7 @@ export default function TillPage() {
     return (
       <main className="shell">
         <div className="card stack" style={{ maxWidth: 520, margin: "48px auto" }}>
-          <h1>Take a payment</h1>
+          <h1>Checkout</h1>
           <p className="lede">Log in to open your till.</p>
           <LoginButton big />
         </div>
@@ -214,7 +214,7 @@ export default function TillPage() {
     <main className="shell">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Take a payment</p>
+          <p className="eyebrow">Checkout</p>
           <h1>{selected?.name ?? "…"}</h1>
         </div>
         {mine.length > 1 && (
@@ -229,9 +229,9 @@ export default function TillPage() {
       </div>
 
       <div className="pos">
-        <section className="stack" aria-label="Products">
+        <section className="stack" aria-label="Items">
           <div className="row-between">
-            <h2 style={{ fontSize: 19 }}>What are they buying?</h2>
+            <h2 style={{ fontSize: 19 }}>Items</h2>
             {products.length > 0 && (
               <button type="button" className="link-btn" onClick={() => setEditing(!editing)}>
                 {editing ? "Done" : "Edit"}
@@ -255,7 +255,7 @@ export default function TillPage() {
             ))}
             {newOpen ? (
               <div className="product new-form">
-                <input className="field-input" placeholder="Name" maxLength={40} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
+                <input className="field-input" placeholder="Item name" maxLength={40} autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} />
                 <span className="money-input">
                   <input
                     className="field-input"
@@ -278,14 +278,14 @@ export default function TillPage() {
             ) : (
               <button type="button" className="product add-tile" disabled={Boolean(current)} onClick={() => setNewOpen(true)}>
                 <span aria-hidden="true">+</span>
-                New product
+                Add item
               </button>
             )}
           </div>
-          {products.length === 0 && !newOpen && <p className="fine">Save the things you sell once, then each sale is one tap.</p>}
+          {products.length === 0 && !newOpen && <p className="fine">Add the items you sell once, then each sale is one tap.</p>}
 
           <div className="card stack" style={{ padding: 18 }}>
-            <strong>Charge a different amount</strong>
+            <strong>Custom amount</strong>
             <div className="row" style={{ gap: 8 }}>
               <span className="money-input" style={{ flex: "0 1 150px" }}>
                 <input

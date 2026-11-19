@@ -129,7 +129,7 @@ export default function ShopsPage() {
                   </span>
                 </span>
                 <Link className="btn small" href="/till" onClick={() => localStorage.setItem("till:shop", s.id.toString())}>
-                  Take a payment
+                  Checkout
                 </Link>
               </div>
               {s.owned && (

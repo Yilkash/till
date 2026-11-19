@@ -38,7 +38,7 @@ export default function Home() {
   if (loggedIn && selected) {
     const ico = { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
     const actions = [
-      { href: "/till", title: "Take a payment", sub: "Show a QR code", icon: <svg {...ico}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2z" /></svg> },
+      { href: "/till", title: "Checkout", sub: "Ring up a sale", icon: <svg {...ico}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 18h2v2h-2z" /></svg> },
       { href: "/dashboard", title: "Sales", sub: "Payments and refunds", icon: <svg {...ico}><path d="M4 19h16M7 15l4-4 3 3 5-6" /></svg> },
       { href: "/agents", title: "AI agent", sub: "Spending card and tasks", icon: <svg {...ico}><rect x="5" y="8" width="14" height="11" rx="3" /><path d="M12 4v4M9 13h.01M15 13h.01" /></svg> },
       { href: "/shops", title: "My shop", sub: "Cashiers and settings", icon: <svg {...ico}><path d="M4 9.5 5.5 4h13L20 9.5V20H4zM10 20v-4h4v4" /></svg> },
