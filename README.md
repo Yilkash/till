@@ -1,7 +1,7 @@
 # Till
 
-**A checkout where people and AI agents both pay the shop.**
-Built on **QDay Aevum testnet** (chain `44005`) for the Aevum Builder Challenge #1.
+**Payment infrastructure for human and agent commerce.**
+In plain words: a checkout where people and AI agents both pay the shop. Built on **QDay Aevum testnet** (chain `44005`) for the Aevum Builder Challenge #1.
 
 Till is a full shop till: price list, QR checkout, receipts, refunds and live sales. It also safely lets AI agents be customers and pay suppliers. A spending limit alone doesn't make an agent safe to pay with, so Till puts five layers around every agent payment: a verified identity, an AI that reads bills as untrusted text, a scam check, a signed one-time intent, and on-chain spending limits.
 
@@ -45,6 +45,20 @@ Every agent order goes through the same steps, and each one is logged:
 5. **The spending card contract enforces the limits on-chain**: budget, cap, allowed shops, expiry, approval threshold and pause. Above the threshold, the payment waits for the owner's OK.
 
 Agent tasks use persistent request IDs. Supplier bills require an invoice number, scoped to the card and supplier shop. Retrying the same request reuses its saved payment intent; changing its details with the same ID is rejected.
+
+### Identity, authorization and invoice security
+
+The AI is never the final authority on a payment. It only reads the order. Code validates it, and the contract decides.
+
+| Question | How Till answers it |
+|---|---|
+| **Identity:** is this agent really acting for Ada? | Ada's spending card is her own contract, and it only accepts signatures from the agent key **she** set. The agent also has a public ERC-8004 identity (agent #1). Linking a wallet to it needs that wallet's signature, and a transfer clears the link. Owner actions need Ada's signed ownership check. |
+| **Authorization:** can the agent exceed its permissions? | No. The budget, the per-payment cap, the allowed shops, the expiry, the approval threshold and the pause are enforced on-chain by the card contract, so a tricked AI or a stolen agent key still can't spend past them. Each rule has a test ([`THREAT-MODEL.md`](THREAT-MODEL.md)). |
+| **Invoice security:** fake bills, changed addresses, replays | Money only ever goes to the shop's payout address registered on-chain, so a bill can't redirect it. Each signed intent is one-time and expires. Request IDs and invoice numbers stop double payment. Bill links are private, tied to one supplier shop, and revocable, and a scam check flags manipulation. |
+
+**Honest gaps:**
+- The ERC-8004 check runs in Till's server, not inside the card contract. The card's own agent-key check is what binds the agent to the owner.
+- A genuine supplier can still overcharge within the card's limits, because Till doesn't yet match a bill against an order or delivery. The per-payment cap and the "ask me above $X" threshold limit the damage. Matching bills to purchase orders is on the roadmap.
 
 ---
 
@@ -144,7 +158,7 @@ examples/src/        register-agent.mts, x402-agent.mts
 
 ## Roadmap
 
-Settlement to local bank accounts for shops. Agent reputation (ERC-8004 reputation registry). Subscriptions on spending cards. Shared cards for teams. A mainnet deploy when Aevum launches.
+Matching supplier bills to purchase orders. Settlement to local bank accounts for shops. Agent reputation (ERC-8004 reputation registry). Subscriptions on spending cards. Shared cards for teams. A mainnet deploy when Aevum launches.
 
 ---
 
