@@ -1,34 +1,27 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { getAddress, isAddress, type Address } from "viem";
+import { randomBytes } from "node:crypto";
+import { type Address } from "viem";
+import { db } from "./store";
+import { vaultOwner } from "./ownerAuth";
 
-/**
- * Bill links: a private link per spending card that suppliers use to send bills. The token names the
- * card and is signed with the server secret, so links can't be guessed or edited. Server-only.
- */
-function secret(): string {
-  const s = process.env.ORDER_SECRET;
-  if (!s || s.length < 32) throw new Error("ORDER_SECRET must be set (32+ characters).");
-  return s;
+/** Opaque, revocable bearer capability. Only the verified owner can issue it. */
+export function inboxToken(chainId: number, vault: Address, owner: Address, rotate = false): string {
+  const scope = `${chainId}:${vault.toLowerCase()}`;
+  const token = randomBytes(32).toString("base64url");
+  db().prepare("INSERT INTO links VALUES (?,?,?) ON CONFLICT(scope) DO NOTHING").run(scope, token, owner.toLowerCase());
+  if (rotate) db().prepare("UPDATE links SET token=?,owner=? WHERE scope=?").run(token, owner.toLowerCase(), scope);
+  // Changing ownership invalidates the old capability even if the new owner hasn't rotated it yet.
+  db().prepare("UPDATE links SET token=?,owner=? WHERE scope=? AND owner<>?").run(token, owner.toLowerCase(), scope, owner.toLowerCase());
+  return (db().prepare("SELECT token FROM links WHERE scope=?").get(scope) as { token: string }).token;
 }
-const b64 = (s: string) => Buffer.from(s).toString("base64url");
-const sign = (data: string) => createHmac("sha256", secret()).update(`inbox:${data}`).digest("base64url").slice(0, 22);
-
-export function inboxToken(chainId: number, vault: Address): string {
-  const data = b64(JSON.stringify({ c: chainId, v: vault.toLowerCase() }));
-  return `${data}.${sign(data)}`;
+export function revokeInboxToken(chainId: number, vault: Address) {
+  db().prepare("DELETE FROM links WHERE scope=?").run(`${chainId}:${vault.toLowerCase()}`);
 }
-
-export function readInboxToken(token: string): { chainId: number; vault: Address } | null {
-  const [data, mac] = token.split(".");
-  if (!data || !mac) return null;
-  const want = Buffer.from(sign(data));
-  const got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
-  try {
-    const o = JSON.parse(Buffer.from(data, "base64url").toString()) as { c: number; v: string };
-    if (!Number.isInteger(o.c) || !isAddress(o.v)) return null;
-    return { chainId: o.c, vault: getAddress(o.v) };
-  } catch {
-    return null;
-  }
+export async function readInboxToken(token: string): Promise<{ chainId: number; vault: Address } | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  const row = db().prepare("SELECT scope,owner FROM links WHERE token=?").get(token) as { scope: string; owner: string } | undefined;
+  if (!row) return null;
+  const [chain, vault] = row.scope.split(":");
+  const chainId = Number(chain);
+  if ((await vaultOwner(chainId, vault as Address)).toLowerCase() !== row.owner) return null;
+  return { chainId, vault: vault as Address };
 }

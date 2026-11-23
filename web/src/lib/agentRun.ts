@@ -3,7 +3,6 @@ import {
   ContractFunctionRevertedError,
   createPublicClient,
   createWalletClient,
-  decodeEventLog,
   http,
   isAddress,
   isHex,
@@ -12,15 +11,14 @@ import {
   type Hex,
 } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
-import { agentVaultAbi, erc8004Aevum, erc8004IdentityAbi, isAnvilAccount, payIntentTypedData, tillRegistryAbi, TUSD8_DECIMALS } from "@aevum-kit/aevum";
-import { agentAccount, type ShopInfo } from "@/lib/agent";
+import { agentVaultAbi, erc8004Aevum, erc8004IdentityAbi, isAnvilAccount, payIntentTypedData, tillAbi, tillRegistryAbi, TUSD8_DECIMALS } from "@aevum-kit/aevum";
+import { agentAccount, scamCheck } from "@/lib/agent";
 import { agentModel, analyse } from "@/lib/agentBrain";
 import { defaultNetwork, networkByChainId } from "@/lib/env";
 import { newOrderId } from "@/lib/orders";
-import { recentDuplicate, recordTask, taskKey } from "@/lib/agentLog";
-
-const DUPLICATE_WINDOW_MS = 5 * 60_000;
-const inFlight = new Map<string, number>();
+import { recordTask, taskKey } from "@/lib/agentLog";
+import { claimRun, fingerprint, saveRun, type AgentResult, type AgentStep } from "./agentRequests";
+import { agentShops } from "./agentShops";
 
 /**
  * POST /api/agent/run { chainId, vault, task }
@@ -32,7 +30,7 @@ const inFlight = new Map<string, number>();
  * The agent never holds money and never pays gas: the relayer submits, the vault decides.
  */
 
-type Step = { title: string; status: "done" | "blocked" | "waiting" | "failed"; detail: string };
+type Step = AgentStep;
 
 let relayerCache: PrivateKeyAccount | null | undefined;
 function relayer(chainId: number): PrivateKeyAccount | undefined {
@@ -78,11 +76,12 @@ export interface AgentRunInput {
   chainId?: number;
   vault: string;
   task: string;
+  requestId: string;
+  invoice?: { shopId: string; amount: string };
   /** Where the task came from: the owner's console, or a supplier's bill link. */
   source?: "console" | "inbox";
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AgentRunResult = { status: number; body: any };
+export type AgentRunResult = { status: number; body: AgentResult | { error: string } };
 
 /** The agent's whole pipeline for one task (identity, reading, scam check, signing, the card's rules). */
 export async function runAgentTask(input: AgentRunInput): Promise<AgentRunResult> {
@@ -101,139 +100,148 @@ export async function runAgentTask(input: AgentRunInput): Promise<AgentRunResult
   const task = input.task;
   const steps: Step[] = [];
 
-  // Every answer is logged (the audit trail), and the same order to the same card can't pay twice.
-  const key = taskKey(net.chain.id, vault, task);
-  const finish = (result: { steps: Step[]; outcome: string; tx?: string; shopId?: string; orderId?: string; requestId?: string }) => {
-    inFlight.delete(key);
-    const last = result.steps[result.steps.length - 1];
-    recordTask({
-      at: Date.now(),
-      chainId: net.chain.id,
-      vault: vault.toLowerCase(),
-      key,
-      task: task.replace(/\s+/g, " ").trim().slice(0, 300),
-      outcome: result.outcome,
-      reason: last ? `${last.title}: ${last.detail}` : "",
-      tx: result.tx,
-      shopId: result.shopId,
-      orderId: result.orderId,
-      source: input.source ?? "console",
-    });
-    return ({ status: 200, body: result });
+  if (typeof input.requestId !== "string" || !/^[a-zA-Z0-9:_-]{1,100}$/.test(input.requestId)) return { status: 400, body: { error: "Supply a stable request or invoice ID (up to 100 letters, digits, dashes or underscores)." } };
+  const key = taskKey(net.chain.id, vault, `${input.source ?? "console"}:${input.invoice?.shopId ?? ""}:${input.requestId}`);
+  const claimed = claimRun(key, fingerprint({ task, invoice: input.invoice ?? null }));
+  if (claimed.state === "conflict") return { status: 409, body: { error: "This request ID already belongs to another invoice. Use the original details or a new invoice ID." } };
+  if (claimed.state === "done") return { status: 200, body: claimed.run.result! };
+  if (claimed.state === "busy") return { status: 200, body: { steps: [], outcome: "pending", tx: claimed.run.tx } };
+  const run = claimed.run;
+  const finish = (result: AgentResult) => {
+    run.result = result;
+    saveRun(key, run, true);
+    const last = result.steps.at(-1);
+    recordTask({ at: Date.now(), chainId: net.chain.id, vault: vault.toLowerCase(), key,
+      task: task.replace(/\s+/g, " ").trim().slice(0, 300), outcome: result.outcome,
+      reason: last ? `${last.title}: ${last.detail}` : "", tx: result.tx,
+      shopId: result.shopId, orderId: result.orderId, source: input.source ?? "console" });
+    return { status: 200, body: result };
   };
-  if (Date.now() - (inFlight.get(key) ?? 0) < 120_000) {
-    return ({ status: 200, body: { steps: [{ title: "Check for duplicates", status: "waiting", detail: "This exact order is already being handled. Wait a moment." }], outcome: "duplicate" } });
-  }
-  const dup = recentDuplicate(key, DUPLICATE_WINDOW_MS);
-  if (dup) {
-    const mins = Math.max(1, Math.round((Date.now() - dup.at) / 60_000));
-    return finish({
-      steps: [{ title: "Check for duplicates", status: "blocked", detail: `You sent this exact order ${mins} min ago and it ${dup.outcome === "paid" ? "was paid" : "is waiting for your OK"}. It won't be paid twice. To buy again, change the order or wait 5 minutes.` }],
-      outcome: "duplicate",
-      tx: dup.tx,
-    });
-  }
-  inFlight.set(key, Date.now());
+  const pending = (detail: string): AgentRunResult => {
+    saveRun(key, run, true);
+    recordTask({ at: Date.now(), chainId: net.chain.id, vault, key, task: task.slice(0, 300), outcome: "pending", reason: detail, tx: run.tx, shopId: run.intent?.shopId, orderId: run.intent?.orderId, source: input.source ?? "console" });
+    return { status: 200, body: { steps: [{ title: "Confirm payment", status: "waiting", detail }], outcome: "pending", tx: run.tx, shopId: run.intent?.shopId, orderId: run.intent?.orderId } };
+  };
   const client = createPublicClient({ chain: net.chain, transport: http() });
   const wallet = createWalletClient({ account: submitter, chain: net.chain, transport: http() });
+  try {
+    if (!run.intent) {
+      // 0. Who is paying: the agent's identity must check out in Till's ERC-8004 agent registry on Aevum.
+      if (net.chain.id === 44005) {
+        try {
+          const wallet = await client.readContract({ address: erc8004Aevum.identityRegistry, abi: erc8004IdentityAbi, functionName: "getAgentWallet", args: [erc8004Aevum.tillAgentId] });
+          if (wallet.toLowerCase() !== agent.address.toLowerCase()) {
+            steps.push({ title: "Check the agent's identity", status: "blocked", detail: `ERC-8004 agent #${erc8004Aevum.tillAgentId} doesn't belong to this agent's key. Nothing was signed.` });
+            return finish({ steps, outcome: "blocked" });
+          }
+          steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in Till's ERC-8004 agent registry on Aevum.` });
+        } catch {
+          steps.push({ title: "Check the agent's identity", status: "failed", detail: "Couldn't reach the ERC-8004 registry just now. Try again." });
+          return finish({ steps, outcome: "failed" });
+        }
+      }
 
-  // 0. Who is paying: the agent's identity must check out in Till's ERC-8004 agent registry on Aevum.
-  if (net.chain.id === 44005) {
-    try {
-      const wallet = await client.readContract({ address: erc8004Aevum.identityRegistry, abi: erc8004IdentityAbi, functionName: "getAgentWallet", args: [erc8004Aevum.tillAgentId] });
-      if (wallet.toLowerCase() !== agent.address.toLowerCase()) {
-        steps.push({ title: "Check the agent's identity", status: "blocked", detail: `ERC-8004 agent #${erc8004Aevum.tillAgentId} doesn't belong to this agent's key. Nothing was signed.` });
+      // 1. Understand
+      const shops = await agentShops(net, task, input.invoice?.shopId);
+      const analysis = await analyse(task, shops);
+      let { plan, check } = analysis;
+      const { source, summary, note } = analysis;
+      if (input.invoice) {
+        // Structured supplier fields are the payment instruction. The AI only checks the text for risk.
+        plan = { shop: shops.find((s) => s.id.toString() === input.invoice!.shopId), amount: input.invoice.amount, note: task, problems: [] };
+        const rules = scamCheck(task, plan);
+        const findings = [...check.findings, ...rules.findings];
+        check = { findings, verdict: findings.some((f) => f.level === "block") ? "block" : findings.length ? "review" : "pass" };
+      }
+      const reader = source === "ai" ? `Read by AI (${agentModel()})` : "Read with basic rules";
+
+      // 2. Check for tricks first: a scam is a scam even when the request is unclear.
+      if (check.verdict === "block") {
+        steps.push({ title: "Read the request", status: "done", detail: `${reader}${summary ? `: ${summary}` : "."}${note ? ` ${note}` : ""}` });
+        steps.push({ title: "Check for scams", status: "blocked", detail: check.findings.map((f) => f.text).join(" ") });
         return finish({ steps, outcome: "blocked" });
       }
-      steps.push({ title: "Check the agent's identity", status: "done", detail: `Verified agent #${erc8004Aevum.tillAgentId} in Till's ERC-8004 agent registry on Aevum.` });
-    } catch {
-      steps.push({ title: "Check the agent's identity", status: "failed", detail: "Couldn't reach the ERC-8004 registry just now. Try again." });
-      return finish({ steps, outcome: "failed" });
-    }
-  }
-
-  // 1. Understand
-  const count = await client.readContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shopCount" });
-  const shops: ShopInfo[] = [];
-  for (let i = 1n; i <= count && i <= 200n; i++) {
-    const s = await client.readContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shop", args: [i] });
-    shops.push({ id: i, name: s.name, payout: s.payout, active: s.active });
-  }
-  const { plan, check, source, summary, note } = await analyse(task, shops);
-  const reader = source === "ai" ? `Read by AI (${agentModel()})` : "Read with basic rules";
-
-  // 2. Check for tricks first: a scam is a scam even when the request is unclear.
-  if (check.verdict === "block") {
-    steps.push({ title: "Read the request", status: "done", detail: `${reader}${summary ? `: ${summary}` : "."}${note ? ` ${note}` : ""}` });
-    steps.push({ title: "Check for scams", status: "blocked", detail: check.findings.map((f) => f.text).join(" ") });
-    return finish({ steps, outcome: "blocked" });
-  }
-  if (plan.problems.length || !plan.shop || !plan.amount) {
-    steps.push({ title: "Read the request", status: "failed", detail: `${plan.problems.join(" ")}${note ? ` ${note}` : ""}` });
-    return finish({ steps, outcome: "unclear" });
-  }
-  steps.push({
-    title: "Read the request",
-    status: "done",
-    detail: `${reader}: pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.${note ? ` ${note}` : ""}`,
-  });
-  if (check.verdict === "review") {
-    steps.push({ title: "Check for scams", status: "waiting", detail: check.findings.map((f) => f.text).join(" ") });
-    return finish({ steps, outcome: "review" });
-  }
-  steps.push({ title: "Check for scams", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}.` });
-
-  // 3. Sign the intent
-  const amount = parseUnits(plan.amount, TUSD8_DECIMALS);
-  const orderId = newOrderId();
-  const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
-  const signature = await agent.signTypedData(payIntentTypedData(net.chain.id, vault, { agent: agent.address, shopId: plan.shop.id, orderId, amount, deadline }));
-  steps.push({ title: "Ask the spending card to pay", status: "done", detail: "For this shop and this amount only. Your agent never holds your money." });
-
-  // 4. The vault decides
-  const call = {
-    account: submitter,
-    address: vault,
-    abi: agentVaultAbi,
-    functionName: "payByAgent",
-    args: [agent.address, plan.shop.id, orderId, amount, deadline, signature],
-  } as const;
-  try {
-    await client.simulateContract(call);
-  } catch (e) {
-    steps.push({ title: "Check your limits", status: "blocked", detail: vaultReason(e) });
-    return finish({ steps, outcome: "refused" });
-  }
-  try {
-    const hash = await wallet.writeContract({ ...call, type: "legacy" });
-    const receipt = await client.waitForTransactionReceipt({ hash });
-    if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
-    let requestId: string | null = null;
-    for (const log of receipt.logs) {
-      if (log.address.toLowerCase() !== vault.toLowerCase()) continue;
-      try {
-        const ev = decodeEventLog({ abi: agentVaultAbi, data: log.data, topics: log.topics });
-        if (ev.eventName === "ApprovalRequested") requestId = (ev.args as { requestId: bigint }).requestId.toString();
-      } catch {
-        // Other events.
+      if (plan.problems.length || !plan.shop || !plan.amount) {
+        steps.push({ title: "Read the request", status: "failed", detail: `${plan.problems.join(" ")}${note ? ` ${note}` : ""}` });
+        return finish({ steps, outcome: "unclear" });
       }
-    }
-    if (requestId !== null) {
       steps.push({
-        title: "Check your limits",
-        status: "waiting",
-        detail: `It's within your weekly limit, but over the amount you want to OK yourself. It's waiting for you on the AI agent page.`,
+        title: "Read the request",
+        status: "done",
+        detail: `${reader}: pay ${plan.shop.name} (shop #${plan.shop.id}) $${Number(plan.amount).toFixed(2)}.${note ? ` ${note}` : ""}`,
       });
-      return finish({ steps, outcome: "approval", tx: hash, shopId: plan.shop.id.toString(), orderId, requestId });
+      if (check.verdict === "review") {
+        steps.push({ title: "Check for scams", status: "waiting", detail: check.findings.map((f) => f.text).join(" ") });
+        return finish({ steps, outcome: "review" });
+      }
+      steps.push({ title: "Check for scams", status: "done", detail: `Nothing suspicious. The money can only go to ${plan.shop.name}.` });
+
+      // Refresh the chosen shop after cached name discovery and before signing.
+      const fresh = await client.readContract({ address: net.registry, abi: tillRegistryAbi, functionName: "shop", args: [plan.shop.id] });
+      if (!fresh.active) return finish({ steps: [{ title: "Check shop", status: "blocked", detail: "This shop is paused." }], outcome: "refused" });
+      const amount = parseUnits(plan.amount, TUSD8_DECIMALS);
+      const orderId = newOrderId();
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 600);
+      const signature = await agent.signTypedData(payIntentTypedData(net.chain.id, vault, { agent: agent.address, shopId: plan.shop.id, orderId, amount, deadline }));
+      const digest = await client.readContract({ address: vault, abi: agentVaultAbi, functionName: "intentDigest", args: [agent.address, plan.shop.id, orderId, amount, deadline] });
+      try {
+        await client.simulateContract({ account: submitter, address: vault, abi: agentVaultAbi, functionName: "payByAgent", args: [agent.address, plan.shop.id, orderId, amount, deadline, signature] });
+      } catch (e) {
+        return finish({ steps: [...steps, { title: "Check limits", status: "blocked", detail: vaultReason(e) }], outcome: "refused" });
+      }
+      run.intent = { agent: agent.address, shopId: plan.shop.id.toString(), amount: amount.toString(), orderId, deadline: deadline.toString(), signature, digest };
+      // This write must succeed before any transaction can be broadcast.
+      saveRun(key, run);
     }
-    steps.push({
-      title: "Check your limits and pay",
-      status: "done",
-      detail: `Paid $${Number(plan.amount).toFixed(2)} to ${plan.shop.name}. It shows in their sales as an AI agent payment.`,
-    });
-    return finish({ steps, outcome: "paid", tx: hash, shopId: plan.shop.id.toString(), orderId });
+  const intent = run.intent;
+  const shopId = BigInt(intent.shopId);
+  const done = (outcome: "paid" | "approval", requestId?: string) => finish({
+    steps: [...steps, { title: outcome === "paid" ? "Payment confirmed" : "Waiting for your OK", status: outcome === "paid" ? "done" : "waiting", detail: outcome === "paid" ? "This invoice is paid. It will not be paid again on retry." : "Approve or decline this payment on the spending card page." }],
+    outcome, tx: run.tx, shopId: intent.shopId, orderId: intent.orderId, requestId,
+  });
+  async function reconcile(): Promise<AgentRunResult | undefined> {
+    const payment = await client.readContract({ address: net!.till!, abi: tillAbi, functionName: "paymentOf", args: [shopId, intent.orderId] });
+    if (payment.payer.toLowerCase() === vault.toLowerCase() && payment.amount === BigInt(intent.amount)) return done("paid");
+    const used = await client.readContract({ address: vault, abi: agentVaultAbi, functionName: "intentUsed", args: [intent.digest] });
+    if (used) {
+      const count = await client.readContract({ address: vault, abi: agentVaultAbi, functionName: "requestCount" });
+      for (let i = count; i > 0n; i--) {
+        const r = await client.readContract({ address: vault, abi: agentVaultAbi, functionName: "request", args: [i - 1n] });
+        if (r.orderId === intent.orderId && r.shopId === shopId) {
+          if (r.status === 3) return finish({ steps: [{ title: "Owner declined", status: "blocked", detail: "The owner declined this invoice." }], outcome: "refused", shopId: intent.shopId, orderId: intent.orderId });
+          return done("approval", (i - 1n).toString());
+        }
+      }
+      return pending("The signed instruction was used. Checking its on-chain result; do not create a new invoice.");
+    }
+  }
+  const existing = await reconcile();
+  if (existing) return existing;
+  if (run.tx) {
+    const receipt = await client.getTransactionReceipt({ hash: run.tx }).catch(() => null);
+    if (!receipt) return pending("The transaction is still pending. Retry this same request to check its status.");
+    if (receipt.status === "success") return (await reconcile()) ?? pending("Confirming the on-chain result.");
+    // A confirmed revert cannot have paid. Retry the exact same signed intent only.
+    delete run.tx;
+    saveRun(key, run);
+  }
+  if (BigInt(intent.deadline) < (await client.getBlock()).timestamp) return finish({ steps: [{ title: "Payment expired", status: "blocked", detail: "This saved instruction expired without payment. Create a new request if you still want to pay." }], outcome: "refused", shopId: intent.shopId, orderId: intent.orderId });
+  const call = { account: submitter, address: vault, abi: agentVaultAbi, functionName: "payByAgent",
+    args: [intent.agent, shopId, intent.orderId, BigInt(intent.amount), BigInt(intent.deadline), intent.signature] } as const;
+  try { await client.simulateContract(call); }
+  catch (e) {
+    const recovered = await reconcile();
+    return recovered ?? pending(`This invoice has not been confirmed: ${vaultReason(e)}. Retry the same invoice after resolving the issue.`);
+  }
+  run.tx = await wallet.writeContract({ ...call, type: "legacy" });
+  saveRun(key, run);
+  await client.waitForTransactionReceipt({ hash: run.tx });
+  return (await reconcile()) ?? pending("Waiting for confirmation. Retry this same request to check again.");
   } catch (e) {
-    steps.push({ title: "Check your limits", status: "failed", detail: vaultReason(e) });
-    return finish({ steps, outcome: "failed" });
+    if (run.intent) return pending("Confirmation is unavailable. Your saved payment instruction will be reused when you retry; do not create a replacement invoice.");
+    steps.push({ title: "Read request", status: "failed", detail: vaultReason(e) });
+    // Before signing, transient failures can safely be retried under the same request ID.
+    saveRun(key, run, true);
+    return { status: 503, body: { steps, outcome: "failed" } };
   }
 }

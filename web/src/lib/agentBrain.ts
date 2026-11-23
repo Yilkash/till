@@ -1,3 +1,4 @@
+import { unambiguousAmount } from "./invoice";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -51,13 +52,6 @@ export interface Analysis {
   note?: string;
 }
 
-/** Numbers that appear in the text, as cents, so a model can't invent an amount. */
-function amountsInText(text: string): Set<number> {
-  const out = new Set<number>();
-  for (const m of text.matchAll(/(\d{1,6})(?:\.(\d{1,2}))?/g)) out.add(Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")));
-  return out;
-}
-
 export async function analyse(task: string, shops: ShopInfo[]): Promise<Analysis> {
   const rules = (note?: string): Analysis => {
     const plan = understand(task, shops);
@@ -100,14 +94,16 @@ export async function analyse(task: string, shops: ShopInfo[]): Promise<Analysis
 
   // Code checks what the model said before anything is used.
   const problems: string[] = [];
-  const shop = reading.shopId === null ? undefined : shops.find((s) => Number(s.id) === reading.shopId);
+  const named = understand(task, shops).shop;
+  const shop = reading.shopId === null ? undefined : shops.find((s) => Number(s.id) === reading.shopId && s.id === named?.id);
   if (!reading.understood) problems.push("This doesn't look like a request to buy something.");
   else if (!shop) problems.push(`No registered shop is named in the request, so your agent won't guess. Name the shop, for example: "Buy laces from ${shops.find((s) => s.active)?.name ?? "Shoe Vendor"}. Total $0.40."`);
   let amount: string | undefined;
+  const explicit = unambiguousAmount(task);
   if (reading.amountUsd !== null && /^\d{1,6}(\.\d{1,2})?$/.test(reading.amountUsd.trim())) {
     const [whole, frac = ""] = reading.amountUsd.trim().split(".");
     const cents = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
-    if (amountsInText(task).has(cents)) amount = reading.amountUsd.trim();
+    if (explicit && Math.round(Number(explicit) * 100) === cents) amount = explicit;
   }
   if (reading.understood && shop && !amount) problems.push('No clear amount to pay. Write it as money, for example "Total $0.40".');
   const plan: Plan = { shop, amount, note: task.replace(/\s+/g, " ").trim().slice(0, 80), problems };

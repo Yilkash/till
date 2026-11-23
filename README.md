@@ -1,7 +1,9 @@
 # Till
 
-**Stablecoin payments that feel like a card: for shops, their customers and AI agents.**
+**A checkout where people and AI agents both pay the shop.**
 Built on **QDay Aevum testnet** (chain `44005`) for the Aevum Builder Challenge #1.
+
+Till is a full shop till: price list, QR checkout, receipts, refunds and live sales. It also safely lets AI agents be customers and pay suppliers. A spending limit alone doesn't make an agent safe to pay with, so Till puts five layers around every agent payment: a verified identity, an AI that reads bills as untrusted text, a scam check, a signed one-time intent, and on-chain spending limits.
 
 A shop rings up a sale. Then one of three things happens:
 - **A person** scans a QR code, logs in with Google or email and pays. There's no gas, no seed phrase and no crypto words.
@@ -38,7 +40,7 @@ Every agent order goes through the same steps, and each one is logged:
 4. **The agent signs one payment intent**, for that shop, that amount and that order only. It never holds money.
 5. **The spending card contract enforces the limits on-chain**: budget, cap, allowed shops, expiry, approval threshold and pause. Above the threshold, the payment waits for the owner's OK.
 
-Duplicate orders to the same card within 5 minutes are stopped.
+Agent tasks use persistent request IDs. Supplier bills require an invoice number, scoped to the card and supplier shop. Retrying the same request reuses its saved payment intent; changing its details with the same ID is rejected.
 
 ---
 
@@ -86,7 +88,7 @@ flowchart LR
 
 ## Run it
 
-You need Node 22+, pnpm and Foundry.
+You need Node 22.13+ (with built-in SQLite), pnpm and Foundry.
 
 ```bash
 make install
@@ -99,9 +101,21 @@ cd web && pnpm build && pnpm start -p 3070
 - **The relayer key** needs a little tQDAY for gas. New logins get 0.02 tQDAY from `/api/gas`, so they can set up a spending card.
 - **The AI reader** is used when `ANTHROPIC_API_KEY` is set. Without it, Till falls back to the rule-based reader.
 
-**Tests:** 50 contract tests (`forge test`). They include attack cases: over-budget, wrong shop, expired card, replayed or redirected signatures, refunding more than was paid, linking a wallet you don't control, and strangers editing an agent.
+**Security:** see [`THREAT-MODEL.md`](THREAT-MODEL.md) (each defence mapped to the test that proves it). **Feedback for QDay:** [`ECOSYSTEM-FEEDBACK.md`](ECOSYSTEM-FEEDBACK.md).
+
+**Tests:** 50 contract tests (`forge test`) plus web security/integration tests (`pnpm --filter web test`). Build contracts first (`make build`); the web tests start an isolated Anvil instance and do not use live funds. They include attack cases: over-budget, wrong shop, expired card, replayed or redirected signatures, refunding more than was paid, linking a wallet you don't control, and strangers editing an agent.
 
 ---
+
+
+### Owner verification and upgrading
+
+- On the AI agent page, choose **Verify ownership** and sign the displayed message. The server checks the current on-chain owner and opens a one-hour, HttpOnly session scoped to that card and chain. Task submission, private activity and bill-link management require this session. Changing card ownership invalidates it.
+- Bill links are private bearer capabilities. Anyone holding one can submit bills within the card's limits. Use **Replace link** or **Revoke link** to invalidate a shared link. Old HMAC links from earlier versions no longer work; verify ownership and issue new links after upgrading.
+- Configure `APP_ORIGIN` to the browser-facing origin. Configure `TRUSTED_IP_HEADER` only if your reverse proxy overwrites that header; without it, callers share an anonymous quota bucket.
+- Existing `.data/agent-log.jsonl` records (or `AGENT_LOG_FILE`) import once into SQLite when activity is first read/written. Keep the old file until the import is verified. Past JSONL records do not contain signed intents, so historical payments cannot be retroactively deduplicated by new request IDs.
+- A **Confirming payment** result means the outcome is uncertain. Retry/check the same task or invoice number. Do not create a replacement invoice until the original resolves. The console keeps its request ID in browser session storage; keep the tab/session until confirmation. The explicit **Start a new purchase** action creates a new request.
+- Supplier shop IDs and amounts come directly from their validated form fields. Free-text tasks must contain one unambiguous monetary amount; bare invoice numbers and quantities are ignored. Include `shop #ID` for direct lookup at any registry size. Name-based discovery is cached, batched and limited to small registries.
 
 ## Project layout
 
@@ -121,7 +135,7 @@ examples/src/        register-agent.mts, x402-agent.mts
 
 - **Testnet only.** Amounts are tUSD8 test dollars.
 - **A one-time card pays one bill.** It can't split a bill across two payments.
-- **Single server.** The relayer, rate limits and agent log run on one server. The audit log is a file (`web/.data/agent-log.jsonl`) merged with on-chain events.
+- **Single host with persistent storage.** Agent requests, private bill links, owner challenges, audit records and agent/gas quotas use SQLite (`TILL_DB_FILE`, default `web/.data/till.sqlite`). Keep its local volume across restarts and back it up with SQLite tooling. The relayer still uses a process-local nonce manager, and other payment routes retain process-local quotas: run one application instance. Multiple hosts or ephemeral/serverless deployments require a shared transactional database and a relayer queue; do not put SQLite on a network filesystem.
 - **The AI can be wrong.** That's why it never decides alone: the code validates the shop and the amount, and the contract enforces the limits.
 
 ## Roadmap

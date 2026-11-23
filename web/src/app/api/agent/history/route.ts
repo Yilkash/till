@@ -1,3 +1,4 @@
+import { authFailure, requireOwner } from "@/lib/ownerAuth";
 import { NextResponse } from "next/server";
 import { createPublicClient, http, isAddress, type Address, type PublicClient } from "viem";
 import { agentVaultAbi, MAX_LOG_RANGE } from "@aevum-kit/aevum";
@@ -76,6 +77,8 @@ export async function GET(req: Request) {
   if (!net) return NextResponse.json({ error: "Unknown network." }, { status: 400 });
   if (!vault || !isAddress(vault)) return NextResponse.json({ error: "Pick a vault." }, { status: 400 });
 
+  try { await requireOwner(req, net.chain.id, vault); } catch (e) { return authFailure(e); }
+
   const client = createPublicClient({ chain: net.chain, transport: http(undefined, { retryCount: 3 }) }) as PublicClient;
   const id = `${net.chain.id}:${vault.toLowerCase()}`;
   let c = caches.get(id);
@@ -103,5 +106,5 @@ export async function GET(req: Request) {
 
   const tasks = tasksFor(net.chain.id, vault).map((t) => ({ kind: "task" as const, ...t }));
   const entries = [...tasks, ...(c?.entries ?? [])].sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 100);
-  return NextResponse.json({ entries });
+  return NextResponse.json({ entries }, { headers: { "Cache-Control": "no-store" } });
 }

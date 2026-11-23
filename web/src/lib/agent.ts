@@ -1,3 +1,4 @@
+import { unambiguousAmount } from "./invoice";
 import { isHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 
@@ -39,13 +40,8 @@ export function understand(task: string, shops: ShopInfo[]): Plan {
     .sort((a, b) => b.name.length - a.name.length)[0];
   const shop = (byNumber && shops.find((s) => s.id === BigInt(byNumber[1]!))) || named;
   if (!shop) problems.push(`No registered shop is named in the request, so your agent won't guess. Name the shop, for example: "Buy laces from ${shops.find((s) => s.active)?.name ?? "Shoe Vendor"}. Total $0.40."`);
-  const money = /(?:\$|usd8?\s*|tusd8\s*)?(\d{1,6}(?:\.\d{1,2})?)\s*(?:\$|usd8?|tusd8|dollars?)?/gi;
-  const matches = [...task.matchAll(money)].filter((m) => task[m.index - 1] !== "#" && !/^0x/i.test(task.slice(m.index - 1, m.index + 2)));
-  // Prefer a number written as money ($3.00, 3 tUSD8, 3 dollars); otherwise one next to "total" or "pay".
-  const written = matches.find((m) => /\$|usd|dollar/i.test(m[0]));
-  const near = matches.find((m) => /\b(pay|total|amount)\b/i.test(task.slice(Math.max(0, m.index - 12), m.index)));
-  const amount = (written ?? near)?.[1];
-  if (!amount) problems.push("No amount to pay was found. Write it as money, for example \"Total $0.40\".");
+  const amount = unambiguousAmount(task);
+  if (!amount) problems.push('Write one clear monetary total, for example "Total $0.40". Requests with multiple amounts need a person to confirm the total.');
   const note = task.replace(/\s+/g, " ").trim().slice(0, 80);
   return { shop, amount, note, problems };
 }

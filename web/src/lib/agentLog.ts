@@ -1,69 +1,32 @@
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-
-/**
- * Server-side record of every task given to an AI agent: paid, waiting, refused, blocked as a scam,
- * not understood, failed. Blocked attempts never reach the chain, so this log is where the owner
- * (and a judge) can see the guardrails working. One JSON line per task, appended, never rewritten.
- * Server-only.
- */
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { atomic, db } from "./store";
 export interface AgentTask {
-  at: number;
-  chainId: number;
-  vault: string;
-  key: string;
-  task: string;
-  outcome: string;
-  reason: string;
-  tx?: string;
-  shopId?: string;
-  orderId?: string;
-  source?: "console" | "inbox";
+  at: number; chainId: number; vault: string; key: string; task: string; outcome: string;
+  reason: string; tx?: string; shopId?: string; orderId?: string; source?: "console" | "inbox";
 }
-
-const FILE = resolve(process.env.AGENT_LOG_FILE ?? ".data/agent-log.jsonl");
-let cache: AgentTask[] | null = null;
-
-function load(): AgentTask[] {
-  if (cache) return cache;
-  cache = [];
-  if (existsSync(FILE)) {
-    for (const line of readFileSync(FILE, "utf8").split("\n")) {
+function migrate() {
+  const file = resolve(/* turbopackIgnore: true */ process.env.AGENT_LOG_FILE ?? ".data/agent-log.jsonl");
+  atomic(() => {
+    if (db().prepare("SELECT name FROM migrations WHERE name=?").get(file)) return;
+    if (existsSync(/* turbopackIgnore: true */ file)) for (const line of readFileSync(/* turbopackIgnore: true */ file, "utf8").split("\n")) {
       if (!line.trim()) continue;
-      try {
-        cache.push(JSON.parse(line) as AgentTask);
-      } catch {
-        // A torn last line from a crash: skip it.
-      }
+      let t: AgentTask;
+      try { t = JSON.parse(line); } catch { continue; }
+      if (Number.isInteger(t.chainId) && typeof t.vault === "string") insert(t);
     }
-  }
-  return cache;
+    db().prepare("INSERT INTO migrations VALUES (?)").run(file);
+  });
 }
-
-export function recordTask(entry: AgentTask) {
-  load().push(entry);
-  try {
-    mkdirSync(dirname(FILE), { recursive: true });
-    appendFileSync(FILE, JSON.stringify(entry) + "\n");
-  } catch (e) {
-    console.error("[agent-log] couldn't write", e);
-  }
+function insert(entry: AgentTask) {
+  db().prepare("INSERT INTO tasks(chain,vault,body) VALUES (?,?,?)").run(entry.chainId, entry.vault.toLowerCase(), JSON.stringify(entry));
 }
-
+export function recordTask(entry: AgentTask) { migrate(); insert(entry); }
 export function tasksFor(chainId: number, vault: string): AgentTask[] {
-  const v = vault.toLowerCase();
-  return load().filter((t) => t.chainId === chainId && t.vault === v);
+  migrate();
+  return (db().prepare("SELECT body FROM tasks WHERE chain=? AND vault=? ORDER BY id DESC LIMIT 100").all(chainId, vault.toLowerCase()) as { body: string }[]).map((r) => JSON.parse(r.body));
 }
-
-/** The same order to the same card: lower-cased, spaces collapsed. */
 export function taskKey(chainId: number, vault: string, task: string): string {
-  const norm = task.toLowerCase().replace(/\s+/g, " ").trim();
-  return createHash("sha256").update(`${chainId}|${vault.toLowerCase()}|${norm}`).digest("hex").slice(0, 32);
-}
-
-/** A recent task with the same key that went through (paid, or waiting for the owner's OK). */
-export function recentDuplicate(key: string, withinMs: number): AgentTask | undefined {
-  const since = Date.now() - withinMs;
-  return [...load()].reverse().find((t) => t.key === key && t.at >= since && (t.outcome === "paid" || t.outcome === "approval"));
+  return createHash("sha256").update(`${chainId}|${vault.toLowerCase()}|${task.toLowerCase().replace(/\s+/g, " ").trim()}`).digest("hex");
 }

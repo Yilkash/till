@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const email = user?.google?.email ?? user?.email?.address;
   return (
     <div className="app">
-      <Sidebar pathname={pathname} email={email} onLogout={logout} />
+      <Sidebar pathname={pathname} email={email} onLogout={async () => { await fetch("/api/owner/session", { method: "DELETE" }); await logout(); }} />
       <div className="app-main">
         <div className="app-mobilebar">
           <Link href="/" className="brand">

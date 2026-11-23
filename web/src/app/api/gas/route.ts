@@ -1,3 +1,4 @@
+import { clientIp, reserveLimits, releaseLimit } from "@/lib/limits";
 import { NextResponse } from "next/server";
 import { createPublicClient, createWalletClient, http, isAddress, isHex, parseEther, type Address, type Hex } from "viem";
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
@@ -16,11 +17,6 @@ const DRIP = parseEther("0.02");
 const LOW = parseEther("0.003");
 const DAILY_CAP = 100;
 
-const perWallet = new Map<string, number>();
-const perIp = new Map<string, number[]>();
-let day = new Date().toDateString();
-let sentToday = 0;
-
 let cached: PrivateKeyAccount | null | undefined;
 function sender(): PrivateKeyAccount | undefined {
   if (cached === undefined) {
@@ -38,6 +34,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   const net = body.chainId === undefined ? defaultNetwork : networkByChainId(Number(body.chainId));
   if (!net || net.chain.id !== 44005) return NextResponse.json({ sent: false, reason: "Gas top-ups are only for the QDay testnet." });
   if (typeof body.address !== "string" || !isAddress(body.address)) return NextResponse.json({ error: "Bad address." }, { status: 400 });
@@ -46,32 +43,30 @@ export async function POST(req: Request) {
   const account = sender();
   if (!account || isAnvilAccount(account.address)) return NextResponse.json({ sent: false, reason: "Top-ups aren't set up on this server." });
 
-  const today = new Date().toDateString();
-  if (today !== day) {
-    day = today;
-    sentToday = 0;
-  }
-  if (sentToday >= DAILY_CAP) return NextResponse.json({ sent: false, reason: "Today's top-ups are used up." });
-  const key = address.toLowerCase();
-  if (Date.now() - (perWallet.get(key) ?? 0) < 86_400_000) return NextResponse.json({ sent: false, reason: "This wallet was topped up today." });
-  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";
-  const recent = (perIp.get(ip) ?? []).filter((t) => Date.now() - t < 3_600_000);
-  if (recent.length >= 5) return NextResponse.json({ sent: false, reason: "Too many top-ups from here. Try later." });
-
+  // Reserve all quotas together before awaiting RPC, including the per-wallet slot.
+  const reservation = reserveLimits([
+    { key: `gas:wallet:${address.toLowerCase()}`, max: 1, window: 86_400_000 },
+    { key: `gas:ip:${clientIp(req)}`, max: 5, window: 3_600_000 },
+    { key: "gas:global", max: DAILY_CAP, window: 86_400_000 },
+  ]);
+  if (!reservation) return NextResponse.json({ sent: false, reason: "Top-up limit reached. Try later." });
   const client = createPublicClient({ chain: net.chain, transport: http() });
-  if ((await client.getBalance({ address })) >= LOW) return NextResponse.json({ sent: false, reason: "This wallet has enough gas." });
-
-  perWallet.set(key, Date.now());
-  perIp.set(ip, [...recent, Date.now()]);
-  sentToday++;
+  try {
+    if ((await client.getBalance({ address })) >= LOW) {
+      releaseLimit(reservation);
+      return NextResponse.json({ sent: false, reason: "This wallet has enough gas." });
+    }
+  } catch {
+    releaseLimit(reservation);
+    return NextResponse.json({ sent: false, reason: "Couldn't check the wallet balance. Try later." }, { status: 502 });
+  }
   try {
     const wallet = createWalletClient({ account, chain: net.chain, transport: http() });
     const hash = await wallet.sendTransaction({ to: address, value: DRIP, type: "legacy" });
     return NextResponse.json({ sent: true, tx: hash });
   } catch (e) {
-    perWallet.delete(key);
-    sentToday--;
+    // A send timeout may still have broadcast the transaction. Retain the reservation.
     console.error("[gas] top-up failed", e);
-    return NextResponse.json({ sent: false, reason: "Couldn't send gas just now." }, { status: 502 });
+    return NextResponse.json({ sent: false, reason: "Gas submission could not be confirmed. Check your balance before retrying." }, { status: 502 });
   }
 }

@@ -111,7 +111,7 @@ export function LoginButton({ label = "Log in", big = false, variant }: { label?
             onClick={() => {
               setOpen(false);
               // Back to the home page, except a customer in the middle of paying stays on the payment page.
-              void logout().then(() => {
+              void fetch("/api/owner/session", { method: "DELETE" }).then(() => logout()).then(() => {
                 if (!pathname.startsWith("/pay/")) router.push("/");
               });
             }}

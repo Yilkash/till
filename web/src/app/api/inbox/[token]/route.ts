@@ -1,3 +1,4 @@
+import { clientIp, reserveLimits } from "@/lib/limits";
 import { NextResponse } from "next/server";
 import { runAgentTask } from "@/lib/agentRun";
 import { readInboxToken } from "@/lib/inbox";
@@ -10,16 +11,8 @@ import { readInboxToken } from "@/lib/inbox";
  */
 export const runtime = "nodejs";
 
-const hits = new Map<string, number[]>();
-function limited(key: string, max: number): boolean {
-  const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  hits.set(key, recent);
-  return recent.length > max;
-}
-
 const REPLY: Record<string, string> = {
+  pending: "Still confirming. Check this same invoice again; do not send a new invoice.",
   paid: "Paid. The money is on its way to your shop.",
   approval: "Received. It's waiting for the owner's approval.",
   duplicate: "This bill was already received. It won't be paid twice.",
@@ -32,10 +25,10 @@ const REPLY: Record<string, string> = {
 
 export async function POST(req: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
-  const card = readInboxToken(token);
+  let card;
+  try { card = await readInboxToken(token); } catch { return NextResponse.json({ error: "Could not check this card. Try again shortly." }, { status: 503 }); }
   if (!card) return NextResponse.json({ error: "This bill link isn't valid." }, { status: 404 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";
-  if (limited(`ip:${ip}`, 6) || limited(`card:${card.vault}`, 20)) return NextResponse.json({ error: "Too many bills at once. Wait a minute." }, { status: 429 });
+  if (!reserveLimits([{ key: `inbox-ip:${clientIp(req)}`, max: 12, window: 60_000 }, { key: `inbox:${card.chainId}:${card.vault}`, max: 20, window: 60_000 }])) return NextResponse.json({ error: "Too many bills. Wait a minute." }, { status: 429 });
 
   let b: Record<string, unknown>;
   try {
@@ -43,6 +36,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   } catch {
     return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
   }
+  if (!b || typeof b !== "object") return NextResponse.json({ error: "Invalid bill." }, { status: 400 });
+  const requestId = typeof b.invoiceId === "string" ? b.invoiceId.trim() : "";
+  if (!/^[a-zA-Z0-9:_-]{1,100}$/.test(requestId)) return NextResponse.json({ error: "Enter an invoice number (letters, digits, dashes or underscores)." }, { status: 400 });
   const shopId = typeof b.shopId === "string" && /^\d{1,9}$/.test(b.shopId) ? b.shopId : null;
   const shopName = typeof b.shopName === "string" ? b.shopName.slice(0, 60) : "";
   const amount = typeof b.amount === "string" && /^\d{1,6}(\.\d{1,2})?$/.test(b.amount.trim()) ? b.amount.trim() : null;
@@ -51,7 +47,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
 
   // What the agent reads. The supplier's own words go in as-is: that's where tricks would hide.
   const task = `Bill from supplier ${shopName || `shop #${shopId}`} (shop #${shopId}), sent through the owner's bill link.\nAmount due: $${amount}\nSupplier's note: ${note || "(none)"}`;
-  const r = await runAgentTask({ chainId: card.chainId, vault: card.vault, task, source: "inbox" });
+  const r = await runAgentTask({ chainId: card.chainId, vault: card.vault, task, requestId, invoice: { shopId, amount }, source: "inbox" });
   if (r.status !== 200) return NextResponse.json({ error: (r.body as { error?: string }).error ?? "Couldn't send the bill." }, { status: r.status });
   const outcome = (r.body as { outcome: string }).outcome;
   return NextResponse.json({ outcome, message: REPLY[outcome] ?? REPLY.failed, tx: (r.body as { tx?: string }).tx ?? null });

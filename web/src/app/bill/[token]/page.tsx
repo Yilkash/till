@@ -4,7 +4,7 @@ import { BillForm } from "./BillForm";
 /** A supplier's page for sending a bill to a shop owner's AI agent. No login, no wallet. */
 export default async function BillPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const card = readInboxToken(token);
+  const card = await readInboxToken(token);
   if (!card) {
     return (
       <main className="shell">
