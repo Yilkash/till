@@ -30,6 +30,10 @@ Every payment gets a receipt, shows in the shop's sales and can be refunded with
 | **Supplier** | Gets a private **bill link**. They post a bill and the owner's agent checks it and pays it, or asks the owner first. |
 | **Any AI agent** | Pays any Till shop over **x402**: request → `402 Payment Required` → sign (no gas) → `200` + receipt. |
 
+### Confirmation of Payee, built in
+
+Every shop is registered on-chain with its name and payout address (`TillRegistry`). Before anyone pays, a person or an agent, they see the verified shop name ("You're paying Shoe Vendor"), and the contract can only send the money to that shop's registered payout address. A QR code, a link or a bill can't redirect it, and only the shop owner can change the payout address.
+
 ### How an agent payment is checked
 
 Every agent order goes through the same steps, and each one is logged:
