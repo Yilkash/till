@@ -890,3 +890,6 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .x402-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .x402-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 8px 10px; border: 1px solid var(--line, #e7e5e0); border-radius: 10px; background: #fafaf8; color: #3d3b38; }
 .pay-card .x402 { text-align: left; }
+.verify-strip { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 14px; color: var(--text-muted); }
+.verify-strip > span { flex: 1; min-width: 0; }
+.verify-strip .btn { flex-shrink: 0; }

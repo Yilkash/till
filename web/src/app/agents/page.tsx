@@ -392,16 +392,20 @@ export default function AgentsPage() {
 
             <div className="card ac-balance">
               <span className="fine">{policy?.active && policy.periodSeconds >= ONCE_PERIOD ? "Left on this one-time card" : "Left to spend this week"}</span>
-              <strong className="money-big">${policy?.active && remaining !== undefined ? money(remaining) : "0.00"}</strong>
+              <strong className="money-big">${policy?.active && remaining !== undefined ? money(balance !== undefined && balance < remaining ? balance : remaining) : "0.00"}</strong>
               {policy?.active && (
                 <div className="progress" style={{ marginTop: 8 }} aria-hidden="true">
                   <span style={{ width: `${spentPct}%` }} />
                 </div>
               )}
               <span className="fine" style={{ marginTop: 6 }}>
+                {policy?.active && remaining !== undefined ? `${policy.periodSeconds >= ONCE_PERIOD ? "Limit" : "Weekly budget"} left: $${money(remaining)} · ` : ""}
                 On the card: ${balance !== undefined ? money(balance) : "…"}
                 {myBalance !== undefined ? ` · in your wallet: $${money(myBalance)}` : ""}
               </span>
+              {policy?.active && balance !== undefined && remaining !== undefined && balance < remaining && (
+                <span className="fine" style={{ marginTop: 2 }}>{balance === 0n ? "Add money so your agent can pay." : "Add money to use the full budget."}</span>
+              )}
             </div>
 
             <CardApprovals pending={pending} busy={busy} shopName={(id) => shops.find((s) => s.id === id)?.name ?? `shop #${id}`} decide={(id, approve) => void send(`${approve ? "ok" : "no"}-${id}`, () => w({ address: vault, abi: agentVaultAbi, functionName: approve ? "approve" : "reject", args: [id] }))} />
