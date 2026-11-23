@@ -50,6 +50,8 @@ Agent tasks use persistent request IDs. Supplier bills require an invoice number
 
 The AI is never the final authority on a payment. It only reads the order. Code validates it, and the contract decides.
 
+**Full detail:** [`THREAT-MODEL.md`](THREAT-MODEL.md) lists every threat, the defence, **where it's enforced (contract or server)** and the test that proves it. It separates what the contracts guarantee from what the server checks.
+
 | Question | How Till answers it |
 |---|---|
 | **Identity:** is this agent really acting for Ada? | Ada's spending card is her own contract, and it only accepts signatures from the agent key **she** set. The agent also has a public ERC-8004 identity (agent #1). Linking a wallet to it needs that wallet's signature, and a transfer clears the link. Owner actions need Ada's signed ownership check. |
@@ -119,7 +121,7 @@ cd web && pnpm build && pnpm start -p 3070
 - **The relayer key** needs a little tQDAY for gas. New logins get 0.02 tQDAY from `/api/gas`, so they can set up a spending card.
 - **The AI reader** is used when `ANTHROPIC_API_KEY` is set. Without it, Till falls back to the rule-based reader.
 
-**Security:** see [`THREAT-MODEL.md`](THREAT-MODEL.md) (each defence mapped to the test that proves it). **Feedback for QDay:** [`ECOSYSTEM-FEEDBACK.md`](ECOSYSTEM-FEEDBACK.md).
+**Security:** see [`THREAT-MODEL.md`](THREAT-MODEL.md): contract guarantees vs server checks, with each defence mapped to the test that proves it. **Feedback for QDay:** [`ECOSYSTEM-FEEDBACK.md`](ECOSYSTEM-FEEDBACK.md).
 
 **Tests:** 50 contract tests (`forge test`) plus web security/integration tests (`pnpm --filter web test`). Build contracts first (`make build`); the web tests start an isolated Anvil instance and do not use live funds. They include attack cases: over-budget, wrong shop, expired card, replayed or redirected signatures, refunding more than was paid, linking a wallet you don't control, and strangers editing an agent.
 
