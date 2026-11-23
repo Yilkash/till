@@ -123,7 +123,7 @@ cd web && pnpm build && pnpm start -p 3070
 
 **Security:** see [`THREAT-MODEL.md`](THREAT-MODEL.md): contract guarantees vs server checks, with each defence mapped to the test that proves it. **Feedback for QDay:** [`ECOSYSTEM-FEEDBACK.md`](ECOSYSTEM-FEEDBACK.md).
 
-**Tests:** 50 contract tests (`forge test`) plus web security/integration tests (`pnpm --filter web test`). Build contracts first (`make build`); the web tests start an isolated Anvil instance and do not use live funds. They include attack cases: over-budget, wrong shop, expired card, replayed or redirected signatures, refunding more than was paid, linking a wallet you don't control, and strangers editing an agent.
+**Tests:** 50 contract tests (`forge test`) plus 32 server tests (`pnpm --filter web test`). Build contracts first (`make build`); the web tests start an isolated Anvil instance and do not use live funds. They include attack cases: over-budget, wrong shop, expired card, replayed or redirected signatures, refunding more than was paid, linking a wallet you don't control, strangers editing an agent, prompt injection that fools the AI, tampered x402 payments, and an agent key that doesn't own its ERC-8004 identity.
 
 ---
 

@@ -167,3 +167,25 @@ test("ownership transfer invalidates both a session and previously issued bill l
   await assert.rejects(auth.requireOwner(req("/api/private", undefined, cookie), 31337, vault), /no longer owns/);
   assert.equal(await inbox.readInboxToken(link.token), null);
 });
+
+test("the ERC-8004 identity check accepts only the agent key linked to the agent ID", async () => {
+  const { checkAgentIdentity } = await import("../src/lib/agentIdentity");
+  const a = artifact("TillAgentRegistry");
+  const hash = await wallet.deployContract({ account: owner, chain: wallet.chain, abi: a.abi, bytecode: a.bytecode.object as Hex, args: [] });
+  const identity = (await client.waitForTransactionReceipt({ hash })).contractAddress!;
+  await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "anvil_setBalance", params: [agent.address, `0x${parseEther("1").toString(16)}`] }) });
+  const send = async (from: typeof owner, functionName: string, args: unknown[]) => {
+    const w = createWalletClient({ account: from, chain: wallet.chain, transport: http(url) });
+    const tx = await w.writeContract({ account: from, chain: wallet.chain, address: identity, abi: a.abi, functionName, args });
+    assert.equal((await client.waitForTransactionReceipt({ hash: tx })).status, "success");
+  };
+  await send(agent, "register", []); // agent #1: registered by the agent key itself, so it's the linked wallet
+  await send(owner, "register", []); // agent #2: someone else's identity
+  assert.equal(await checkAgentIdentity(client, identity, 1n, agent.address), "verified");
+  assert.equal(await checkAgentIdentity(client, identity, 1n, stranger.address), "mismatch", "another key can't claim agent #1");
+  assert.equal(await checkAgentIdentity(client, identity, 2n, agent.address), "mismatch", "the agent can't claim someone else's identity");
+  await send(agent, "transferFrom", [agent.address, owner.address, 1n]);
+  assert.equal(await checkAgentIdentity(client, identity, 1n, agent.address), "mismatch", "a transferred identity no longer vouches for the old key");
+  const offline = createPublicClient({ chain: wallet.chain!, transport: http("http://127.0.0.1:1", { retryCount: 0 }) });
+  assert.equal(await checkAgentIdentity(offline, identity, 1n, agent.address), "unreachable", "an unreachable registry fails closed");
+});

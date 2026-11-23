@@ -19,7 +19,7 @@ Till has two places where a rule can be enforced, and they give different levels
 
 **What the server adds on top:** owner sessions, bill links, AI reading and scam checks, request deduplication, rate limits, and the ERC-8004 identity check. These make Till safer and easier to use, but none of them is needed for the four guarantees above.
 
-**How to run the tests:** contract tests use `forge test` (`contracts/test`). Server tests use `pnpm --filter web test` (`web/test`), and they run against an isolated Anvil chain.
+**How to run the tests:** 50 contract tests use `forge test` (`contracts/test`). 32 server tests use `pnpm --filter web test` (`web/test`). They run against an isolated Anvil chain and a local stand-in for the Claude API, so they use no live funds or API keys.
 
 ## What we protect
 
@@ -80,7 +80,7 @@ Till has two places where a rule can be enforced, and they give different levels
 | Reusing a wallet signature for another agent | The signature is bound to the agent ID | Contract | `test_walletSignatureIsBoundToTheAgent` |
 | A stranger edits an agent | Only the owner or an approved operator can | Contract | `test_strangersCantEdit` |
 | A sold identity keeps the old wallet | A transfer clears the linked wallet | Contract | `test_transferClearsTheLinkedWallet` |
-| An unregistered agent tries to pay | The agent pipeline checks the agent is registered before it signs | Server | Live check on testnet (agent #1). No automated test yet. |
+| An agent key that doesn't own the ERC-8004 identity tries to pay | Before signing, the pipeline checks the identity's linked wallet is this agent key. A mismatch blocks; an unreachable registry fails closed. | Server | `the ERC-8004 identity check accepts only the agent key linked to the agent ID` |
 
 The card contract doesn't read the ERC-8004 registry. What binds an agent to its owner on-chain is the card accepting only the agent key the owner set (`test_blocks_forgedSignature`).
 
@@ -100,16 +100,21 @@ The card contract doesn't read the ERC-8004 registry. What binds an agent to its
 
 | Threat | Defence | Enforced in | Proven by |
 |---|---|---|---|
-| Prompt injection in a bill or order | The text is treated as untrusted, and the AI only extracts fields. A rule-based scam check runs as a backstop. | Server | No automated test yet. Tried by hand on testnet with scam bills. |
-| The AI invents a shop or an amount | Code rejects any shop that isn't in the registry and any amount that isn't in the text | Server | `bare invoice IDs and quantities cannot become totals; ambiguous monetary amounts are held` |
+| Prompt injection in a bill or order | The text is treated as untrusted, and the AI only extracts fields. A rule-based scam check always runs as well, so either one can block. | Server | `scam check: prompt injection aimed at the agent is blocked`, `AI: if the AI is fooled into saying 'all clear', the rule check still blocks the injection`, `AI: the AI can block a subtle scam that the rules miss` |
+| Changed bank details, a foreign address, hidden characters or pressure | Blocked, or sent to a person for pressure | Server | `scam check: changed payment details and foreign addresses are blocked, the shop's own payout is not`, `scam check: hidden characters are blocked, pressure goes to a person, a paused shop is refused` |
+| The AI refuses or is down | A refusal blocks the payment. An outage falls back to the rules. | Server | `AI: a refusal blocks payment, and an AI outage falls back to the rules` |
+| The AI invents a shop or an amount | Code rejects any shop that isn't named in the text and registered, and any amount that isn't in the text | Server | `AI: the AI can't invent a shop or an amount that isn't in the text`, `bare invoice IDs and quantities cannot become totals; ambiguous monetary amounts are held` |
 | The AI is fooled anyway | The contract enforces the card's limits whatever the AI says | Contract | Every `test_blocks_*` test above |
 
 ### x402
 
 | Threat | Defence | Enforced in | Proven by |
 |---|---|---|---|
-| A tampered amount or payee | The facilitator checks the amount, the payee (the Till contract), the network, the time window and the signature before settling | Server, then Contract (the signed amount and order) | Live on testnet: a tampered amount returns `402` (`examples/src/x402-agent.mts`). No automated test yet. |
-| A replayed x402 payment | It returns "already paid" | Contract (`test_pay_orderPaidOnlyOnce`) | Live on testnet: a replay returns `409` (`REPLAY=1`) |
+| A tampered amount, payee, nonce or network | The facilitator checks the amount, the payee (the Till contract), the order's nonce, the network and the scheme before settling | Server, then Contract (the signed amount and order) | `x402: a tampered amount, payee, nonce or network is rejected`; live on testnet a tampered amount returns `402` |
+| An expired, not-yet-valid or over-long authorization | Rejected (the window is at most 1 hour) | Server | `x402: expired, not-yet-valid and over-long authorizations are rejected` |
+| A forged signature, or a field changed after signing | Rejected: the EIP-712 signature must match the payer | Server, then Contract (tUSD8 checks it again) | `x402: a forged signature, or a signed field changed afterwards, is rejected` |
+| A malformed `X-PAYMENT` header | Refused before any check runs | Server | `x402: malformed X-PAYMENT headers are refused before any check runs` |
+| A replayed x402 payment | It returns "already paid" | Contract | `test_pay_orderPaidOnlyOnce`; live on testnet a replay returns `409` (`examples/src/x402-agent.mts`, `REPLAY=1`) |
 
 ## Accepted risks (known limits)
 
