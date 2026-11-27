@@ -12,6 +12,7 @@ import {
 import { nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import { isAnvilAccount, tillAbi } from "@aevum-kit/aevum";
 import { defaultNetwork, networkByChainId } from "@/lib/env";
+import { clientIp } from "@/lib/limits";
 
 /**
  * POST /api/refund { chainId, shopId, orderId, amount, validAfter, validBefore, signature }
@@ -63,8 +64,7 @@ function reason(e: unknown): string {
 }
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "local";
-  if (limited(ip)) return NextResponse.json({ error: "Too many refunds at once. Wait a minute." }, { status: 429 });
+  if (limited(clientIp(req))) return NextResponse.json({ error: "Too many refunds at once. Wait a minute." }, { status: 429 });
   let b: Record<string, unknown>;
   try {
     b = await req.json();

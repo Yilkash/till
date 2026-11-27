@@ -3,7 +3,7 @@
 import { LoginButton } from "@/components/LoginButton";
 import { agentVaultAbi, agentVaultFactoryAbi, erc20Abi, TUSD8_ADDRESS, tusd8Domain } from "@aevum-kit/aevum";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, Nfc, Sparkles, Pause, Play } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Nfc, Sparkles, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatUnits, isAddress, parseAbi, parseSignature, parseUnits, type Address } from "viem";
@@ -296,17 +296,6 @@ export default function AgentsPage() {
         <div>
           <p className="eyebrow">AI agent</p>
           <h1>{vault ? "Your agent's card" : "Give your AI agent a spending card"}</h1>
-          {identity.data?.verified && (
-            <a
-              className="verified"
-              href={`https://explorer-test.qday.info/token/${identity.data.registry}/instance/${identity.data.agentId}`}
-              target="_blank"
-              rel="noreferrer"
-              title="Registered in Till's ERC-8004 agent registry on Aevum"
-            >
-              <BadgeCheck size={16} aria-hidden /> Verified agent #{identity.data.agentId} · ERC-8004
-            </a>
-          )}
         </div>
         {vault && (
           <Link className="btn" href="/agents/console">

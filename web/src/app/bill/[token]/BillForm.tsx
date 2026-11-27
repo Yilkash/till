@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock, ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { useShops } from "@/lib/shops";
 
@@ -72,6 +73,9 @@ export function BillForm({ token, chainId }: { token: string; chainId: number })
     <main className="shell">
       <div className="card stack pay-card" style={{ textAlign: "left" }}>
         <div>
+          <span className="bill-badge">
+            <ReceiptText size={14} aria-hidden /> Supplier invoice · AI agent payment
+          </span>
           <h1 style={{ fontSize: 26 }}>Send a bill</h1>
           <p className="lede">The shop&apos;s AI agent pays bills from registered suppliers automatically, within limits the owner sets.</p>
         </div>
@@ -105,7 +109,9 @@ export function BillForm({ token, chainId }: { token: string; chainId: number })
             {error}
           </p>
         )}
-        <p className="fine" style={{ textAlign: "center" }}>Payments only ever go to your shop&apos;s registered account.</p>
+        <p className="bill-trust">
+          <Lock size={13} aria-hidden /> Payments only ever go to your shop&apos;s registered account.
+        </p>
       </div>
     </main>
   );

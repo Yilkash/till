@@ -92,17 +92,28 @@ flowchart LR
 
 ## Deployed on Aevum testnet (chain 44005)
 
-| Contract | Address |
-|---|---|
-| `TillRegistry` (shops, payout addresses, cashiers) | `0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993` |
-| `Till` (payments, receipts, refunds) | `0xFa2480926aB9532fFa22978def76a075065fEb7B` |
-| `AgentVaultFactory` (spending cards) | `0x064808553bF5BcbF008190b65e07D20142E30A5d` |
-| `TillAgentRegistry` (ERC-8004 identity) | `0x99EA27D3192C75401528Cd5FC65062E610935845` |
-| Till's demo agent (ERC-8004 agent **#1**) | `0x7eEbC97bb7EDb18F9602FB7962c9152fCc3223F9` |
-| tUSD8 (QDay's test stablecoin) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
+| Contract | Address (Explorer) | Built from commit |
+|---|---|---|
+| `TillRegistry` (shops, payout addresses, cashiers) | [`0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993`](https://explorer-test.qday.info/address/0x8b93A7fC8aF791bbD92c7Fe238B9c04Ef50ab993) | `fb8074d` |
+| `Till` (payments, receipts, refunds) | [`0xFa2480926aB9532fFa22978def76a075065fEb7B`](https://explorer-test.qday.info/address/0xFa2480926aB9532fFa22978def76a075065fEb7B) | `fb8074d` |
+| `AgentVaultFactory` V3 (spending cards) | [`0x064808553bF5BcbF008190b65e07D20142E30A5d`](https://explorer-test.qday.info/address/0x064808553bF5BcbF008190b65e07D20142E30A5d) | `d66dfe1` |
+| `TillAgentRegistry` (ERC-8004 identity) | [`0x99EA27D3192C75401528Cd5FC65062E610935845`](https://explorer-test.qday.info/address/0x99EA27D3192C75401528Cd5FC65062E610935845) | `1061058` |
+| Till's demo agent (ERC-8004 agent **#1**) | [`0x7eEbC97bb7EDb18F9602FB7962c9152fCc3223F9`](https://explorer-test.qday.info/address/0x7eEbC97bb7EDb18F9602FB7962c9152fCc3223F9) | [register tx](https://explorer-test.qday.info/tx/0x05ff43cfdcbbc8a2ec7fee9e23cd5a57f99277eb45fb0e9695d0c50510d79dbb) |
+| tUSD8 (QDay's test stablecoin) | [`0x456569838f1d43009A91ebA4263147Afd7233483`](https://explorer-test.qday.info/address/0x456569838f1d43009A91ebA4263147Afd7233483) | QDay |
 
-- The full list is in [`deployments/aevum-testnet.json`](deployments/aevum-testnet.json). It also lists two earlier factory versions, which the app still reads so older cards keep working.
-- Explorer: https://explorer-test.qday.info. Source verification on the explorer was down during the build, so the commit that each address was built from is in the git history.
+- The full manifest is in [`deployments/aevum-testnet.json`](deployments/aevum-testnet.json). It also lists two earlier factory versions (`V1` and `V2`), which the app still reads so older cards keep working.
+- Explorer: https://explorer-test.qday.info. Source verification on the explorer was down during the build, so each contract above lists the exact git commit it was built from.
+
+### Judge verification & demo links
+
+- **Live demo:** _TBD — add deployed URL once live_
+- **Demo video:** _TBD — add 3–5 min walkthrough link_
+- **Sample on-chain transactions on Aevum testnet (`44005`):**
+  - **ERC-8004 agent #1 registration:** [`0x05ff43cf...79dbb`](https://explorer-test.qday.info/tx/0x05ff43cfdcbbc8a2ec7fee9e23cd5a57f99277eb45fb0e9695d0c50510d79dbb)
+  - **Gasless customer payment (`payWithAuthorization`):** _TBD — paste tx hash_
+  - **AI agent spending card payment (`AgentVault.payByAgent`):** _TBD — paste tx hash_
+  - **Outside AI agent x402 payment:** _TBD — paste tx hash_
+  - **One-signature gasless refund (`refundWithAuthorization`):** _TBD — paste tx hash_
 
 ---
 

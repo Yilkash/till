@@ -1,8 +1,8 @@
 {
-  "name": "aevum-starter-kit",
+  "name": "till",
   "version": "0.1.0",
   "private": true,
-  "description": "Starter kit for building on QDay Aevum testnet: Foundry contracts, a Next.js app and TypeScript examples.",
+  "description": "Till: payment infrastructure for human and agent commerce on QDay Aevum testnet.",
   "license": "MIT",
   "packageManager": "pnpm@10.8.1",
   "engines": {

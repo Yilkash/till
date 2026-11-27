@@ -893,3 +893,396 @@ h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .verify-strip { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; font-size: 14px; color: var(--text-muted); }
 .verify-strip > span { flex: 1; min-width: 0; }
 .verify-strip .btn { flex-shrink: 0; }
+
+/* ================================================================ Modern Fintech UI Polish (Clean Monochrome) */
+:root {
+  --bg-app: #f6f6f4;
+  --surface: #ffffff;
+  --surface-2: #f4f4f2;
+  --surface-3: #ebebea;
+  --line: rgba(17, 17, 17, 0.08);
+  --line-strong: rgba(17, 17, 17, 0.14);
+  --text: #111111;
+  --text-2: #3a3a38;
+  --text-muted: #6b6a66;
+  --text-faint: #9b9a95;
+  --ink: #111111;
+  --ink-hover: #27272a;
+  --card-shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 8px 24px -6px rgba(17, 17, 17, 0.06);
+  --card-shadow-hover: 0 4px 10px rgba(17, 17, 17, 0.06), 0 16px 32px -10px rgba(17, 17, 17, 0.1);
+}
+
+/* Clean neutral backdrop for standalone customer/supplier pages (Pay, Receipt, Send a bill) */
+body:has(.pay-card) {
+  background: var(--bg-app);
+  min-height: 100vh;
+}
+body:has(.pay-card) .topbar {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid var(--line);
+}
+
+/* App shell & sidebar */
+.app {
+  background: var(--bg-app);
+}
+.sidebar {
+  background: #ffffff;
+  border-right: 1px solid var(--line);
+}
+.side-nav a {
+  color: #52525b;
+  transition: background 150ms ease, color 150ms ease;
+}
+.side-nav a svg { color: #71717a; transition: color 150ms ease; }
+.side-nav a:hover { background: #f4f4f2; color: var(--text); }
+.side-nav a[aria-current="page"] {
+  background: #efefef;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.06);
+}
+.side-nav a[aria-current="page"] svg { color: var(--text); }
+.side-foot { border-top-color: var(--line); }
+.side-wallet:hover, .icon-btn:hover { background: #f4f4f2; }
+.avatar { background: #f2f2f0; color: var(--text); border: 1px solid rgba(17, 17, 17, 0.06); }
+
+/* Elevated modern cards everywhere */
+.card,
+.app-main .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--card-shadow);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+.card h2 { font-size: 17px; font-weight: 650; letter-spacing: -0.015em; color: var(--text); }
+.app-main .page-head { border-bottom-color: var(--line); }
+
+/* Standalone Pay / Receipt / Bill cards */
+.pay-card {
+  max-width: 460px;
+  padding: 32px 30px;
+  border-radius: 26px;
+  background: #ffffff;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 2px 4px rgba(17, 17, 17, 0.04), 0 20px 48px -16px rgba(17, 17, 17, 0.1);
+}
+.bill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #f4f4f2;
+  color: #3a3a38;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+}
+.bill-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.pay-shop .shop-avatar {
+  background: #f4f4f2;
+  color: var(--text);
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 4px 12px -4px rgba(17, 17, 17, 0.1);
+}
+
+/* Dashboard hero & quick action cards */
+.card.flush .money-main {
+  background: #ffffff;
+}
+.card.flush .money-row { border-top-color: var(--line); }
+.action {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--card-shadow);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+.action:hover {
+  transform: translateY(-2px);
+  border-color: rgba(17, 17, 17, 0.18);
+  box-shadow: var(--card-shadow-hover);
+}
+.action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f4f4f2;
+  color: #111111;
+  transition: background 180ms ease, color 180ms ease;
+}
+.action:hover .action-icon {
+  background: #111111;
+  color: #ffffff;
+}
+.activity-row:hover { background: #f8f8f6; }
+
+/* Modern Checkout POS product tiles (clean white, no top stripes) */
+.app-main .product {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--card-shadow);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, border-color 160ms ease;
+}
+.app-main .product:hover {
+  transform: translateY(-2px);
+  border-color: rgba(17, 17, 17, 0.18);
+  box-shadow: var(--card-shadow-hover);
+}
+.app-main .product.new-form:hover { transform: none; }
+.app-main .product-main { padding: 18px; min-height: 112px; }
+.app-main .product-main:hover { background: transparent; transform: none; box-shadow: none; }
+.app-main .product-name { color: var(--text-muted); font-weight: 550; font-size: 14.5px; }
+.app-main .product-price { color: var(--text) !important; font-weight: 750; font-size: 22px; letter-spacing: -0.025em; }
+.add-tile {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px dashed rgba(17, 17, 17, 0.16);
+  border-radius: 20px;
+  min-height: 112px;
+  box-shadow: none;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.add-tile:hover {
+  background: #ffffff;
+  border-color: rgba(17, 17, 17, 0.4);
+  color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: var(--card-shadow);
+}
+.app-main .ticket {
+  border-radius: 24px;
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.04), 0 18px 40px -14px rgba(17, 17, 17, 0.09);
+}
+
+/* Flagship metallic obsidian AI Agent Spending Card */
+.agent-card,
+.agent-page .agent-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(100% 90% at 95% 5%, rgba(255, 255, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(90% 90% at 10% 100%, rgba(255, 255, 255, 0.06) 0%, transparent 55%),
+    linear-gradient(135deg, #141416 0%, #1f1f24 48%, #2a2a31 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 20px 44px -12px rgba(17, 17, 17, 0.38),
+    0 4px 12px rgba(17, 17, 17, 0.16);
+  color: #f8f8f7;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, filter 220ms ease;
+}
+.agent-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 28px 54px -14px rgba(17, 17, 17, 0.44),
+    0 6px 16px rgba(17, 17, 17, 0.18);
+}
+.agent-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 38%, transparent 58%);
+  pointer-events: none;
+}
+.agent-card::after {
+  right: -16%;
+  bottom: -62%;
+  width: 78%;
+  height: 155%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.agent-card.frozen {
+  filter: grayscale(1) brightness(1.18);
+  box-shadow: 0 12px 28px -10px rgba(17, 17, 17, 0.2);
+}
+.ac-brand i {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.ac-kind {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: rgba(248, 248, 247, 0.88);
+  backdrop-filter: blur(6px);
+}
+.ac-number {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* Spending card sub-cards, limits tiles & progress bar */
+.app-main .rule-list div {
+  background: #f7f7f5;
+  border: 1px solid rgba(17, 17, 17, 0.06);
+  border-radius: 14px;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+.app-main .rule-list div:hover {
+  background: #f1f1ee;
+  border-color: rgba(17, 17, 17, 0.11);
+}
+.agent-page .ac-balance .progress {
+  height: 6px;
+  background: #ebebea;
+}
+.agent-page .ac-balance .progress > span {
+  background: #111111;
+}
+.agent-page .btn:not(.ghost):not(.danger) {
+  background: linear-gradient(180deg, #27272a 0%, #111111 100%);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.12), 0 6px 16px -6px rgba(17, 17, 17, 0.28);
+}
+.agent-page .btn:not(.ghost):not(.danger):hover {
+  background: linear-gradient(180deg, #18181b 0%, #09090b 100%);
+  transform: translateY(-1px);
+}
+.agent-page .chip-check:has(input:checked),
+.agent-page .segmented button[aria-checked="true"] {
+  border-color: #111111;
+  background: #f4f4f2;
+  color: #111111;
+}
+.ac-actions .btn.ghost {
+  background: #ffffff;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+}
+.ac-actions .btn.ghost:hover {
+  background: #f7f7f5;
+  border-color: rgba(17, 17, 17, 0.22);
+}
+
+/* Crisp modern buttons */
+.btn {
+  background: linear-gradient(180deg, #27272a 0%, #111111 100%);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.12), 0 6px 16px -6px rgba(17, 17, 17, 0.28);
+  transition: background 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease, opacity 160ms ease;
+}
+.btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #18181b 0%, #09090b 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.16), 0 10px 22px -8px rgba(17, 17, 17, 0.34);
+}
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.btn:disabled {
+  background: #e5e5e3;
+  color: #8c8b86;
+  opacity: 1;
+  box-shadow: none;
+}
+.btn.ghost, .btn.secondary {
+  background: #f2f2f0;
+  color: #111111;
+  box-shadow: none;
+}
+.btn.ghost:hover:not(:disabled), .btn.secondary:hover:not(:disabled) {
+  background: #e8e8e5;
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+.btn.danger {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  box-shadow: none;
+}
+.btn.danger:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #b91c1c;
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+/* Modern inputs, textareas & custom-chevron selects */
+.field { gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.field input,
+.field-input,
+.inline-input,
+select.inline-input,
+select.field-input,
+.task-box {
+  background: #ffffff;
+  border: 1px solid #dddbd6;
+  border-radius: 13px;
+  padding: 12px 14px;
+  font-size: 15px;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.02);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+.field input::placeholder,
+.field-input::placeholder,
+.inline-input::placeholder,
+.task-box::placeholder {
+  color: #9b9a95;
+}
+.field input:hover,
+.field-input:hover,
+.inline-input:hover,
+select.field-input:hover,
+.task-box:hover {
+  border-color: #bfbdb7;
+}
+.field input:focus,
+.field-input:focus,
+.inline-input:focus,
+select.field-input:focus,
+.task-box:focus {
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.08);
+}
+select.field-input,
+select.inline-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6a66' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+}
+
+/* Verification strip & x402 boxes */
+.verify-strip {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.x402-url {
+  background: #f7f7f5;
+  border-color: var(--line);
+  color: var(--text-2);
+}
+.verified {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+.link-btn { color: var(--text-muted); }
+.link-btn:hover { color: var(--text); }
