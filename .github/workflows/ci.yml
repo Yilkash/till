@@ -48,3 +48,6 @@ jobs:
       - run: cd contracts && forge build
       - run: pnpm --filter web test
       - run: pnpm build
+        env:
+          # Placeholder CUID for static prerendering when the repo hasn't set a Privy app ID var.
+          NEXT_PUBLIC_PRIVY_APP_ID: ${{ vars.NEXT_PUBLIC_PRIVY_APP_ID || 'cl00000000000000000000000' }}
