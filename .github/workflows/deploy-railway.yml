@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          package-manager-cache: false
       # Pinned: CLI 5.3.0 fails with "Not signed in" when given a project token.
       - run: npm install -g @railway/cli@5.2.0
       - name: Upload to Railway
