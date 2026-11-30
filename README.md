@@ -1,16 +1,18 @@
 # Till
 
+![Till](docs/brand/till-banner.jpg)
+
 **Payment infrastructure for human and agent commerce.**
 In plain words: a checkout where people and AI agents both pay the shop. Built on **QDay Aevum testnet** (chain `44005`) for the Aevum Builder Challenge #1.
 
 Till is a full shop till: price list, QR checkout, receipts, refunds and live sales. It also safely lets AI agents be customers and pay suppliers. A spending limit alone doesn't make an agent safe to pay with, so Till puts five layers around every agent payment: a verified identity, an AI that reads bills as untrusted text, a scam check, a signed one-time intent, and on-chain spending limits.
 
-A shop rings up a sale. Then one of three things happens:
-- **A person** scans a QR code, logs in with Google or email and pays. There's no gas, no seed phrase and no crypto words.
+A shop rings up a sale and shares a QR code or payment link. Then one of three things happens:
+- **A person** opens the link, sees the verified shop name, logs in with Google or email and pays. There's no gas, no seed phrase and no crypto words. A swapped link can't redirect the money.
 - **Their AI agent** pays from a **spending card**, a smart contract with a weekly budget, a per-payment cap, allowed shops and an expiry. It can't spend more than the owner allowed, even if the agent is tricked.
 - **Any outside AI agent** pays over plain HTTP with **x402**.
 
-Every payment gets a receipt, shows in the shop's sales and can be refunded with one signature.
+Every payment gets a receipt, shows in the shop's sales and can be refunded with one signature. Each of these flows has a [real transaction on Aevum testnet](#sample-transactions-on-aevum-testnet).
 
 > **QDay's guidance, which Till follows** (PQA-Morris, QDay team, Discord, 19 Nov 2026):
 > *"Account abstraction isn't required. A normal wallet plus tUSD8 payments on Aevum is enough. For gasless payments, use EIP-3009 with a relayer."*
@@ -104,16 +106,21 @@ flowchart LR
 - The full manifest is in [`deployments/aevum-testnet.json`](deployments/aevum-testnet.json). It also lists two earlier factory versions (`V1` and `V2`), which the app still reads so older cards keep working.
 - Explorer: https://explorer-test.qday.info. Source verification on the explorer was down during the build, so each contract above lists the exact git commit it was built from.
 
-### Judge verification & demo links
+### Sample transactions on Aevum testnet
 
-- **Live demo:** _TBD — add deployed URL once live_
-- **Demo video:** _TBD — add 3–5 min walkthrough link_
-- **Sample on-chain transactions on Aevum testnet (`44005`):**
-  - **ERC-8004 agent #1 registration:** [`0x05ff43cf...79dbb`](https://explorer-test.qday.info/tx/0x05ff43cfdcbbc8a2ec7fee9e23cd5a57f99277eb45fb0e9695d0c50510d79dbb)
-  - **Gasless customer payment (`payWithAuthorization`):** _TBD — paste tx hash_
-  - **AI agent spending card payment (`AgentVault.payByAgent`):** _TBD — paste tx hash_
-  - **Outside AI agent x402 payment:** _TBD — paste tx hash_
-  - **One-signature gasless refund (`refundWithAuthorization`):** _TBD — paste tx hash_
+Every flow below ran on-chain. Click through to see the call and the tUSD8 transfers.
+
+| Flow | Call | Transaction |
+|---|---|---|
+| Gasless customer payment (paid via Privy login, relayer paid gas) | `Till.payWithAuthorization` | [`0xf62217d3…13a32a`](https://explorer-test.qday.info/tx/0xf62217d3ae79e6e65bb27bd3b11a7393a3ef93fdd399a47eb2dd6f8e5613a32a) |
+| AI agent pays from its spending card | `AgentVault.payByAgent` | [`0xfa8690bf…5d008c`](https://explorer-test.qday.info/tx/0xfa8690bf0432e8b7468bd27816105fbd459ebc62504b957f9f6ee8e6fa5d008c) |
+| Outside AI agent pays over x402 (`examples/src/x402-agent.mts`, shop #1, $0.05) | `Till.payWithAuthorization` | [`0x763dfdc9…6e2a`](https://explorer-test.qday.info/tx/0x763dfdc94fb2e9536d0633a435d4100544178c90de2bbfed265634d1fb718e2a) |
+| One-signature gasless refund | `Till.refundWithAuthorization` | [`0x027c4282…b4f0`](https://explorer-test.qday.info/tx/0x027c428271d68fd6a20a4a01d39bccb3a5abd3870478b26857d2d15cfdfbd4f0) |
+| Spending card created in one transaction (EIP-2612 permit) | `AgentVaultFactory.createVaultWithAgent` | [`0xfd7cdd0a…5b92`](https://explorer-test.qday.info/tx/0xfd7cdd0a92cb78a675fdc13d4158feb4233da26b757dae02e406e16b9c375b92) |
+| Till's agent registered as ERC-8004 agent #1 | `TillAgentRegistry.register` | [`0x05ff43cf…79dbb`](https://explorer-test.qday.info/tx/0x05ff43cfdcbbc8a2ec7fee9e23cd5a57f99277eb45fb0e9695d0c50510d79dbb) |
+
+- **Live demo:** _TBD_
+- **Demo video:** _TBD_
 
 ---
 
@@ -138,6 +145,7 @@ cd web && pnpm build && pnpm start -p 3070
 
 ---
 
+## Operating notes
 
 ### Owner verification and upgrading
 
